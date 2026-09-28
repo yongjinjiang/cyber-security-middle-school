@@ -1,0 +1,472 @@
+import { useEffect, useState } from "react";
+import {
+  BookOpen,
+  Check,
+  ChevronRight,
+  CircleHelp,
+  Compass,
+  Flag,
+  GraduationCap,
+  Lightbulb,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Terminal as TerminalIcon,
+  X,
+} from "lucide-react";
+import { Terminal } from "./components/Terminal";
+import { FileTree } from "./components/FileTree";
+import { LessonPanel } from "./components/LessonPanel";
+import { MissionPanel } from "./components/MissionPanel";
+import { Quiz } from "./components/Quiz";
+import {
+  advance,
+  freshState,
+  newSession,
+  useAcademy,
+} from "./hooks/useAcademy";
+import { missions } from "./data/missions";
+import { glossary, reflections, type Question } from "./data/lessons";
+import { commands } from "./data/commands";
+import type { CommandResult } from "./engine/commandExecutor";
+export default function App() {
+  const { state, setState, storageError } = useAcademy();
+  const [tab, setTab] = useState<"missions" | "learn">("missions");
+  const [hint, setHint] = useState(0);
+  const [success, setSuccess] = useState<string | null>(null);
+  const [last, setLast] = useState<CommandResult | null>(null);
+  const [why, setWhy] = useState(false);
+  const [reflection, setReflection] = useState<{
+    id: string;
+    question: Question;
+  } | null>(null);
+  const [modal, setModal] = useState<"guide" | "reset" | "restart" | null>(
+    null,
+  );
+  const mission = missions[state.activeMission];
+  const session = state.sessions[mission.id];
+  const xp =
+    state.awards.length * 20 +
+    state.mastered.length * 15 +
+    state.reflected.length * 10;
+  const levels = [
+    "Beginner Explorer",
+    "Terminal Apprentice",
+    "File System Detective",
+    "Cyber Analyst",
+  ];
+  const level = Math.min(3, Math.floor(xp / 200));
+  const completed = missions.filter((m) =>
+    m.steps.every((_, i) => state.awards.includes(`${m.id}:${i}`)),
+  ).length;
+  useEffect(() => {
+    if (!modal) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const dialog = document.querySelector<HTMLDialogElement>("dialog");
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      previous?.focus();
+    };
+  }, [modal]);
+  const clearContext = () => {
+    setHint(0);
+    setSuccess(null);
+    setLast(null);
+    setWhy(false);
+    setReflection(null);
+  };
+  const selectMission = (index: number) => {
+    setState((s) => ({
+      ...s,
+      activeMission: index,
+      sessions: {
+        ...s.sessions,
+        [missions[index].id]: s.sessions[missions[index].id] || newSession(),
+      },
+    }));
+    clearContext();
+  };
+  const run = (line: string) => {
+    const next = advance(state, line);
+    setState(next.state);
+    setLast(next.result);
+    setWhy(false);
+    if (next.success) {
+      setSuccess(next.success);
+      setHint(0);
+    }
+    const command = next.result.command;
+    if (
+      next.result.ok &&
+      reflections[command] &&
+      !state.reflected.includes(command)
+    ) {
+      let question = reflections[command];
+      if (command === "cd")
+        question = {
+          prompt: "You just used cd. What changed?",
+          options: [
+            "The files moved into another folder",
+            "Your working directory changed",
+            "A new folder was created",
+          ],
+          answer: 1,
+          why: `Your location is now ${next.result.shell.cwd}. The files stayed in place.`,
+        };
+      if (command === "cp")
+        question = {
+          ...question,
+          prompt: "You just copied a file. What happened?",
+          options: [
+            "The original was renamed",
+            "A second file was created; the original stayed",
+            "Your working directory changed",
+          ],
+        };
+      if (command === "mv")
+        question = {
+          ...question,
+          prompt: "You just used mv. What happened to the source?",
+          options: [
+            "It stayed at the old path too",
+            "It has a new path; the old path is gone",
+            "Its contents were erased",
+          ],
+        };
+      setReflection({ id: command, question });
+    }
+  };
+  return (
+    <>
+      <header className="app-header">
+        <a
+          href="#"
+          className="brand"
+          onClick={(e) => {
+            e.preventDefault();
+            setTab("missions");
+          }}
+        >
+          <span className="brand-icon">
+            <TerminalIcon size={25} />
+          </span>
+          <span>
+            Cyber Terminal<span className="brand-sub">ACADEMY</span>
+          </span>
+        </a>
+        <div className="header-right">
+          <span className="safe-pill">
+            <ShieldCheck size={15} /> Safe simulation
+          </span>
+          <button
+            className="guide-button"
+            aria-label="Field guide"
+            onClick={() => setModal("guide")}
+          >
+            <BookOpen size={17} />
+            <span>Field guide</span>
+          </button>
+          <div className="avatar" aria-label="Sonya">
+            S
+          </div>
+        </div>
+      </header>
+      <main className="app-main">
+        <section className="welcome-row">
+          <div>
+            <div className="eyebrow welcome-eyebrow">
+              <span /> JUNIOR ANALYST WORKSPACE
+            </div>
+            <h1>
+              Ready to explore, Sonya<span>?</span>
+            </h1>
+            <p>Small commands. Big discoveries. Your CyberLab awaits.</p>
+          </div>
+          <div className="rank">
+            <span className="rank-icon">
+              <GraduationCap size={25} />
+            </span>
+            <div>
+              <span className="eyebrow">LEVEL {level + 1}</span>
+              <strong>{levels[level]}</strong>
+              <div className="rank-progress">
+                <span
+                  style={{ width: `${level === 3 ? 100 : (xp % 200) / 2}%` }}
+                />
+              </div>
+            </div>
+            <span className="rank-xp">
+              {xp} <small>XP</small>
+            </span>
+          </div>
+        </section>
+        <div className="stats-strip">
+          <span>
+            <Flag size={16} />
+            <strong>{completed}/5</strong> missions completed
+          </span>
+          <span>
+            <Check size={16} />
+            <strong>{state.mastered.length}/11</strong> commands learned
+          </span>
+          <span className="save-status">
+            <ShieldCheck size={15} />
+            {storageError
+              ? "Saving unavailable — keep this tab open"
+              : "Progress saved on this device"}
+          </span>
+        </div>
+        <div className="workspace">
+          <section className="learning-panel">
+            <div
+              className="panel-tabs"
+              role="tablist"
+              aria-label="Learning view"
+            >
+              <button
+                role="tab"
+                aria-selected={tab === "missions"}
+                className={tab === "missions" ? "active" : ""}
+                onClick={() => setTab("missions")}
+              >
+                <Compass size={18} /> Missions
+              </button>
+              <button
+                role="tab"
+                aria-selected={tab === "learn"}
+                className={tab === "learn" ? "active" : ""}
+                onClick={() => setTab("learn")}
+              >
+                <BookOpen size={18} /> Learn commands
+              </button>
+            </div>
+            <div className="learning-content" role="tabpanel">
+              {tab === "missions" ? (
+                <MissionPanel
+                  index={state.activeMission}
+                  step={session.step}
+                  hint={hint}
+                  setHint={setHint}
+                  success={success}
+                  onSelect={selectMission}
+                  onRestart={() => setModal("restart")}
+                />
+              ) : (
+                <LessonPanel
+                  index={state.lesson}
+                  mastered={state.mastered}
+                  onSelect={(lesson) => setState((s) => ({ ...s, lesson }))}
+                  onMaster={(command) =>
+                    setState((s) => ({
+                      ...s,
+                      mastered: s.mastered.includes(command)
+                        ? s.mastered
+                        : [...s.mastered, command],
+                    }))
+                  }
+                />
+              )}
+            </div>
+            <div className="learning-footer">
+              <Lightbulb size={19} />
+              <p>
+                Don’t just type it.
+                <br />
+                <strong>Notice what changes.</strong>
+              </p>
+              <Sparkles size={21} />
+            </div>
+          </section>
+          <div className="practice-column">
+            <Terminal key={mission.id} session={session} onRun={run} />
+            <section
+              className={`change-bar ${last && !last.ok ? "has-error" : ""}`}
+              aria-live="polite"
+            >
+              <div>
+                <span className="change-icon">
+                  <Sparkles size={17} />
+                </span>
+                <p>
+                  <strong>
+                    {last
+                      ? last.ok
+                        ? "What changed?"
+                        : "A useful clue"
+                      : "Your commands come to life here."}
+                  </strong>
+                  <span>
+                    {last
+                      ? !last.ok
+                        ? "Nothing changed. Check the terminal message and try again."
+                        : last.changed.length
+                          ? `${last.changed.length} item${last.changed.length > 1 ? "s" : ""} added or moved${last.removed.length ? ` · ${last.removed.length} old path${last.removed.length > 1 ? "s" : ""} removed` : ""}. Look for the green highlight.`
+                          : last.removed.length
+                            ? `Removed ${last.removed.join(", ")}.`
+                            : last.command === "cd" ||
+                                last.command === "ssh" ||
+                                last.command === "exit"
+                              ? `Your location is now ${last.shell.cwd} on ${last.shell.machine}.`
+                              : "No files changed. Some commands only show information."
+                      : "Watch the file tree as you explore."}
+                  </span>
+                </p>
+              </div>
+              {last && (
+                <button
+                  className="text-button"
+                  onClick={() => setWhy(!why)}
+                  aria-expanded={why}
+                >
+                  Why?
+                  <CircleHelp size={15} />
+                </button>
+              )}
+            </section>
+            {why && last && <div className="why-box">{last.explanation}</div>}
+            {reflection && (
+              <div className="reflection-panel">
+                <button
+                  aria-label="Dismiss reflection"
+                  className="icon-button reflection-close"
+                  onClick={() => setReflection(null)}
+                >
+                  <X size={17} />
+                </button>
+                <Quiz
+                  key={reflection.id + reflection.question.why}
+                  question={reflection.question}
+                  label="PAUSE & THINK · +10 XP"
+                  completed={state.reflected.includes(reflection.id)}
+                  onCorrect={() =>
+                    setState((s) => ({
+                      ...s,
+                      reflected: s.reflected.includes(reflection.id)
+                        ? s.reflected
+                        : [...s.reflected, reflection.id],
+                    }))
+                  }
+                />
+              </div>
+            )}
+            <FileTree shell={session.shell} changed={last?.changed || []} />
+            <div className="practice-note">
+              <ShieldCheck size={17} />
+              <p>
+                Your real files are safe. Everything here lives in a pretend
+                computer.
+              </p>
+            </div>
+          </div>
+        </div>
+        <footer className="app-footer">
+          <span>
+            <TerminalIcon size={14} /> CYBER TERMINAL ACADEMY{" "}
+            <span className="footer-divider">/</span> Curiosity is your
+            superpower.
+          </span>
+          <button className="text-button" onClick={() => setModal("reset")}>
+            <RotateCcw size={14} />
+            Reset progress
+          </button>
+        </footer>
+      </main>
+      {modal && (
+        <dialog
+          className={`modal ${modal === "guide" ? "guide-modal" : ""}`}
+          onCancel={() => setModal(null)}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModal(null);
+          }}
+          aria-labelledby="modal-title"
+        >
+          <div className="modal-heading">
+            <h2 id="modal-title">
+              {modal === "guide"
+                ? "Your field guide"
+                : modal === "reset"
+                  ? "Start a fresh academy journey?"
+                  : "Restart this mission?"}
+            </h2>
+            <button
+              className="icon-button"
+              aria-label="Close dialog"
+              onClick={() => setModal(null)}
+            >
+              <X size={21} />
+            </button>
+          </div>
+          {modal === "guide" ? (
+            <>
+              <p>
+                Every command here acts only on the imaginary CyberLab. Type one
+                command at a time. Use quotes for names containing spaces.
+              </p>
+              <h3>Command cheat sheet</h3>
+              <div className="cheat-sheet">
+                {commands.map((c) => (
+                  <div key={c[0]}>
+                    <code>{c[1]}</code>
+                    <p>{c[2]}</p>
+                  </div>
+                ))}
+              </div>
+              <h3>Words worth knowing</h3>
+              <dl>
+                {glossary.map(([term, definition]) => (
+                  <div key={term}>
+                    <dt>{term}</dt>
+                    <dd>{definition}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="insight">
+                <h3>Explore with permission</h3>
+                <p>
+                  This academy never runs your computer’s commands or sends
+                  ping/SSH traffic. Real systems require authorization. The
+                  simulator supports a small subset of Linux; for example, it
+                  protects existing destinations from overwrites and does not
+                  support recursive deletion.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                {modal === "reset"
+                  ? "This clears all saved missions, lesson answers, XP, and virtual files on this device. You will begin again with the original CyberLab."
+                  : "This restores this mission’s original files and resets its checklist. Your earned XP and learned commands stay. Repeating a step does not earn duplicate XP."}
+              </p>
+              <div className="modal-actions">
+                <button
+                  className="secondary-button"
+                  onClick={() => setModal(null)}
+                >
+                  Keep exploring
+                </button>
+                <button
+                  className="primary-button"
+                  onClick={() => {
+                    if (modal === "reset") setState(freshState());
+                    else
+                      setState((s) => ({
+                        ...s,
+                        sessions: { ...s.sessions, [mission.id]: newSession() },
+                      }));
+                    clearContext();
+                    setModal(null);
+                  }}
+                >
+                  {modal === "reset" ? "Reset all progress" : "Restart mission"}
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </>
+          )}
+        </dialog>
+      )}
+    </>
+  );
+}

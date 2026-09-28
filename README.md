@@ -1,0 +1,102 @@
+# Cyber Terminal Academy
+
+Live app: https://yongjinjiang.github.io/cyber-security-middle-school/
+
+A browser-only Linux learning game for Sonya, ages 11–12. Learn what commands mean, notice their effects in a live file tree, and solve five fictional CyberLab missions.
+
+## Run locally
+
+Use Node.js 22.12+ (Node 22 LTS recommended) and npm.
+
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (normally http://localhost:5173). Works in modern Chrome and Edge on Windows/macOS, with a responsive tablet/mobile layout.
+
+```sh
+npm run build
+npm run preview
+```
+
+`dist/` contains the entire static production app. No backend, credentials, API keys, or runtime server are required. The UI uses Google Fonts when available and system-font fallbacks otherwise.
+
+## Learning features
+
+- Eleven lessons covering command meanings, examples, changes, common mistakes, and quizzes with immediate explanatory feedback.
+- Five missions: **Find the hidden clue**, **Organize evidence**, **Recover the configuration**, **Investigate the logs**, and **Network basics**.
+- Post-command reasoning checks, progressive hints, a “Why?” explanation, and a live file tree that highlights your location and changed items.
+- XP: 20 per unique mission step, 15 per command lesson quiz, 10 per command reflection. Replays never duplicate XP. Four ranks are reached at 0, 200, 400, and 600 XP.
+- Mission selection preserves each mission’s independent workspace. Switching missions does not carry over its files. Restart restores only that mission’s files/checklist; earned XP stays.
+- Progress, quiz mastery, command history, and each virtual filesystem persist in localStorage on the current browser/origin. Clearing browser data removes them. Nothing syncs between devices. Reset progress has an explicit confirmation.
+- Command history with ↑/↓, Tab completion for commands and paths, and a field guide with a glossary.
+
+## Supported commands
+
+| Command                             | Supported behavior                                            |
+| ----------------------------------- | ------------------------------------------------------------- |
+| `pwd`                               | Show current path                                             |
+| `ls [-a] [-l] [path]`               | List entries, hidden names, or simulated details; `-al` works |
+| `cd [directory]`                    | Relative/absolute paths, `..`, `/`, `~`, and home by default  |
+| `mkdir directory`                   | Make one directory whose parent already exists                |
+| `touch file`                        | Create an empty file; keep existing content                   |
+| `cat file`                          | Read one text file                                            |
+| `cp source destination`             | Copy a file to a new path or existing directory               |
+| `mv source destination`             | Move/rename files or directory subtrees                       |
+| `rm file`                           | Remove one file                                               |
+| `ping server.cyberlab.local`        | Three fictional replies; `10.0.0.15` also works               |
+| `ssh analyst@server.cyberlab.local` | Switch to a separate fictional server filesystem              |
+| `exit`                              | Return from the server to the saved local directory           |
+| `echo text`, `whoami`               | Display text or simulated user                                |
+| `help`, `clear`                     | Command reference or clear terminal output                    |
+
+Use quotes for names with spaces, e.g. `mkdir "school notes"`. This intentionally small teaching shell does not implement all POSIX syntax. It refuses destination overwrites, recursive copy/removal, pipelines, redirection, or chained commands. File permissions in `ls -l` are illustrative; permissions and timestamps are not modeled. Files beginning with `.` are hidden by convention, not encrypted or access-controlled.
+
+## Safety and privacy
+
+Commands are parsed and handled by a fixed TypeScript switch over in-browser objects. There is no `eval`, subprocess, OS shell, host filesystem access, or network implementation behind `ping`/`ssh`. Fictional network commands only update application state and print predetermined output. No accounts, analytics, or student-data backend are included. The static app assets and optional web fonts load normally over HTTP; terminal commands never send traffic.
+
+## Architecture
+
+```text
+src/
+  engine/
+    filesystem.ts       # Typed virtual files, path resolution, initial worlds
+    commandParser.ts    # Small tokenizer supporting quoted arguments
+    commandExecutor.ts  # Pure command execution and tab completion
+  data/
+    commands.ts         # Help/cheat-sheet definitions
+    lessons.ts          # Eleven lessons, quizzes, reflections, glossary
+    missions.ts         # Mission steps and effect-based completion predicates
+  hooks/useAcademy.ts   # Validated saved state, awards, mission transitions
+  components/           # Terminal, FileTree, Quiz, LessonPanel, MissionPanel
+  App.tsx               # Workspace, navigation, dialogs, feedback
+  styles.css            # Responsive design and reduced-motion support
+```
+
+To add a command, implement its handler in the engine and add its help/lesson data. To add a mission, add its objectives, hints, and predicates in `missions.ts`. Mission predicates inspect successful command results and resolved paths instead of comparing a typed answer string.
+
+## Tests
+
+```sh
+npm test
+npx playwright install chromium
+npm run test:e2e
+npm run build
+```
+
+Unit tests cover path handling, filesystem operations, safe simulation boundaries, error cases, mission completion, replay awards, and serialization. Browser tests cover actual command entry, mission/quiz feedback, arrow history, Tab completion, refresh persistence, reset dialogs, network simulation, corrupt storage recovery, and responsive widths. Playwright starts a local Vite server automatically if needed.
+
+## Deploy to GitHub Pages
+
+1. Create a GitHub repository and push this project to its `main` branch. If you use another default branch, update `.github/workflows/deploy.yml`.
+2. In the repository, open **Settings → Pages → Build and deployment → Source**, and choose **GitHub Actions**.
+3. Push a commit to `main`, or run **Actions → Deploy Academy to GitHub Pages → Run workflow**.
+4. The workflow installs dependencies, runs unit/browser tests, builds, and deploys `dist/`. The deployment job provides the published URL, normally `https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/`.
+
+Vite uses `base: './'`, so asset URLs work at a repository subpath, on a user Pages site, or with a custom domain. The app uses a single page with no history-router routes, so no 404 rewrite is needed. Only `dist/` is published. This project is published from `yongjinjiang/cyber-security-middle-school`. Changes pushed to `main` are tested and deployed automatically by the Pages workflow.
+
+## Deliberately left for version 2
+
+A fuller shell (pipes, redirection, multi-file commands), file editing, advanced permission modeling, custom missions, optional sound, and cross-device progress. No real shell or unauthorized intrusion exercises are planned.
