@@ -1,13 +1,15 @@
 import { ArrowRight, BookOpen, CheckCircle2 } from "lucide-react";
-import { lessons } from "../data/lessons";
+import { type Lesson } from "../data/lessons";
 import { Quiz } from "./Quiz";
 export function LessonPanel({
   index,
+  lessons,
   mastered,
   onSelect,
   onMaster,
 }: {
   index: number;
+  lessons: Lesson[];
   mastered: string[];
   onSelect: (n: number) => void;
   onMaster: (command: string) => void;

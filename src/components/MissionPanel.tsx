@@ -1,3 +1,4 @@
+import type { UserProfile } from "../profile/profile";
 import {
   Check,
   ChevronDown,
@@ -7,9 +8,11 @@ import {
   Trophy,
   ArrowRight,
 } from "lucide-react";
-import { missions } from "../data/missions";
+import { type Mission } from "../data/missions";
 export function MissionPanel({
   index,
+  missions,
+  profile,
   step,
   hint,
   setHint,
@@ -18,6 +21,8 @@ export function MissionPanel({
   onRestart,
 }: {
   index: number;
+  missions: Mission[];
+  profile: UserProfile;
   step: number;
   hint: number;
   setHint: (n: number) => void;
@@ -111,7 +116,7 @@ export function MissionPanel({
       ) : (
         <div className="mission-complete">
           <Trophy size={32} />
-          <h3>Mission accomplished, Sonya.</h3>
+          <h3>Mission accomplished, {profile.displayName}.</h3>
           <p>You explored, reasoned, and made it happen.</p>
           {index < missions.length - 1 && (
             <button

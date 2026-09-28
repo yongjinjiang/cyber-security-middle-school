@@ -2,7 +2,7 @@
 
 Live app: https://yongjinjiang.github.io/cyber-security-middle-school/
 
-A browser-only Linux learning game for Sonya, ages 11–12. Learn what commands mean, notice their effects in a live file tree, and solve five fictional CyberLab missions.
+A browser-only Linux learning game for middle-school students and teachers. Learn what commands mean, notice their effects in a live file tree, and solve five fictional CyberLab missions.
 
 ## Run locally
 
@@ -20,7 +20,25 @@ npm run build
 npm run preview
 ```
 
-`dist/` contains the entire static production app. No backend, credentials, API keys, or runtime server are required. The UI uses Google Fonts when available and system-font fallbacks otherwise.
+`dist/` contains the entire static production app. No backend, credentials, API keys, or runtime server are required. Fonts are bundled with the app and served from the same origin, with system-font fallbacks. No third-party font requests are made.
+
+## Learners on a shared device
+
+The welcome screen asks only for a first name. Press Enter or **Start Learning** to begin. **Switch learner** in the header opens the same welcome form; entering an existing first name restores that learner’s work. Cancelling returns to the current workspace.
+
+A centralized `UserProfile` contains `displayName` and a normalized, safe `username`. The profile determines prompts, home paths, initial files, examples, quizzes, and mission predicates. Usernames are lowercase ASCII letters/digits; spaces and punctuation are removed, accents are normalized, and names without ASCII letters use `student`. Distinct names with the same normalized username receive suffixes to avoid save collisions. The same first name, ignoring capitalization, intentionally reopens the same local learner; children sharing a first name on one device can use distinct first-name nicknames.
+
+Storage is entirely device-local:
+
+- `cyberlab.profile.current`: active learner profile.
+- `cyberlab.profiles`: local learner directory.
+- `cyberlab.student.<username>.state`: one atomic save containing that learner’s progress, files, history, and profile metadata.
+
+Reset progress affects only the active learner and keeps their name. Switching clears temporary terminal input and quiz feedback before restoring the selected learner’s save. If localStorage is blocked/full, separate workspaces remain usable in the current tab, with a saving-unavailable notice; they will not survive closing/reloading the tab.
+
+**V1 migration:** The old `cyber-academy-v1` save is retained as a backup and copied only into its original Sonya profile. It is never assigned to a new student. Entering that original first name restores its work; onboarding does not automatically select it. Hardcoded original-name references exist only in this compatibility migration and its tests.
+
+No emails, last-name fields, passwords, ages, accounts, analytics, or learner-data requests are used. As with the original app, the static site itself must load once; onboarding, switching, and the simulated shell then operate without a connection. Browser saves are not accounts or access-controlled records.
 
 ## Learning features
 
@@ -29,7 +47,7 @@ npm run preview
 - Post-command reasoning checks, progressive hints, a “Why?” explanation, and a live file tree that highlights your location and changed items.
 - XP: 20 per unique mission step, 15 per command lesson quiz, 10 per command reflection. Replays never duplicate XP. Four ranks are reached at 0, 200, 400, and 600 XP.
 - Mission selection preserves each mission’s independent workspace. Switching missions does not carry over its files. Restart restores only that mission’s files/checklist; earned XP stays.
-- Progress, quiz mastery, command history, and each virtual filesystem persist in localStorage on the current browser/origin. Clearing browser data removes them. Nothing syncs between devices. Reset progress has an explicit confirmation.
+- Each learner’s progress, quiz mastery, command history, and virtual filesystems persist separately in localStorage on the current browser/origin. Clearing browser data removes them. Nothing syncs between devices. Reset progress has an explicit confirmation.
 - Command history with ↑/↓, Tab completion for commands and paths, and a field guide with a glossary.
 
 ## Supported commands
@@ -55,7 +73,7 @@ Use quotes for names with spaces, e.g. `mkdir "school notes"`. This intentionall
 
 ## Safety and privacy
 
-Commands are parsed and handled by a fixed TypeScript switch over in-browser objects. There is no `eval`, subprocess, OS shell, host filesystem access, or network implementation behind `ping`/`ssh`. Fictional network commands only update application state and print predetermined output. No accounts, analytics, or student-data backend are included. The static app assets and optional web fonts load normally over HTTP; terminal commands never send traffic.
+Commands are parsed and handled by a fixed TypeScript switch over in-browser objects. There is no `eval`, subprocess, OS shell, host filesystem access, or network implementation behind `ping`/`ssh`. Fictional network commands only update application state and print predetermined output. No accounts, analytics, or student-data backend are included. Static assets and bundled fonts load normally from the site’s own origin; names, progress, and terminal commands are never transmitted.
 
 ## Architecture
 
@@ -69,13 +87,14 @@ src/
     commands.ts         # Help/cheat-sheet definitions
     lessons.ts          # Eleven lessons, quizzes, reflections, glossary
     missions.ts         # Mission steps and effect-based completion predicates
-  hooks/useAcademy.ts   # Validated saved state, awards, mission transitions
+  profile/              # UserProfile, normalization, save keys, learner selection, migration
+  hooks/useAcademy.ts   # Validated per-learner state, awards, mission transitions
   components/           # Terminal, FileTree, Quiz, LessonPanel, MissionPanel
   App.tsx               # Workspace, navigation, dialogs, feedback
   styles.css            # Responsive design and reduced-motion support
 ```
 
-To add a command, implement its handler in the engine and add its help/lesson data. To add a mission, add its objectives, hints, and predicates in `missions.ts`. Mission predicates inspect successful command results and resolved paths instead of comparing a typed answer string.
+The root App owns the active profile and passes it to the workspace; profile-aware `createShell`, `createLessons`, and `createMissions` factories use `learnerHome` as the common home-path source. The engine also receives the profile explicitly. To add a command, implement its handler in the engine and add its help/lesson data. To add a mission, add its objectives, hints, and predicates in `missions.ts`. Mission predicates inspect successful command results and resolved paths instead of comparing a typed answer string.
 
 ## Tests
 
@@ -86,7 +105,7 @@ npm run test:e2e
 npm run build
 ```
 
-Unit tests cover path handling, filesystem operations, safe simulation boundaries, error cases, mission completion, replay awards, and serialization. Browser tests cover actual command entry, mission/quiz feedback, arrow history, Tab completion, refresh persistence, reset dialogs, network simulation, corrupt storage recovery, and responsive widths. Playwright starts a local Vite server automatically if needed.
+Unit tests cover path handling, filesystem operations, safe simulation boundaries, error cases, mission completion, replay awards, and serialization. Browser tests cover actual command entry, mission/quiz feedback, arrow history, Tab completion, refresh persistence, reset dialogs, network simulation, corrupt storage recovery, responsive widths, first-name onboarding, profile isolation, save collisions, legacy migration, offline use, and blocked storage. Playwright starts a local Vite server automatically if needed.
 
 ## Deploy to GitHub Pages
 

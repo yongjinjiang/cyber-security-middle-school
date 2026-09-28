@@ -1,14 +1,40 @@
 import { describe, it, expect } from "vitest";
-import { createShell, resolvePath } from "../src/engine/filesystem";
-import { execute, complete } from "../src/engine/commandExecutor";
+import {
+  createShell as makeShell,
+  resolvePath as resolveFor,
+} from "../src/engine/filesystem";
+import {
+  execute as executeFor,
+  complete as completeFor,
+} from "../src/engine/commandExecutor";
 import { parseCommand } from "../src/engine/commandParser";
-import { advance, freshState, newSession } from "../src/hooks/useAcademy";
-import { missions } from "../src/data/missions";
+import {
+  advance as advanceFor,
+  freshState as freshFor,
+  newSession as sessionFor,
+  type AcademyState,
+} from "../src/hooks/useAcademy";
+import { createMissions } from "../src/data/missions";
+
+import type { ShellState } from "../src/engine/filesystem";
+const profile = { displayName: "Emma", username: "emma" };
+const missions = createMissions(profile);
+const createShell = () => makeShell(profile);
+const freshState = () => freshFor(profile);
+const newSession = () => sessionFor(profile);
+const execute = (shell: ShellState, line: string) =>
+  executeFor(shell, line, profile);
+const complete = (shell: ShellState, line: string) =>
+  completeFor(shell, line, profile);
+const resolvePath = (cwd: string, path: string) =>
+  resolveFor(cwd, path, "/home/emma");
+const advance = (state: AcademyState, line: string) =>
+  advanceFor(state, line, profile);
 
 describe("virtual shell", () => {
   it("prints and lists without mutation", () => {
     const s = createShell();
-    expect(execute(s, "pwd").output).toBe("/home/sonya");
+    expect(execute(s, "pwd").output).toBe("/home/emma");
     expect(execute(s, "ls").output).toContain("school/");
     expect(execute(s, "ls -l").output).toContain("drwxr-xr-x");
     expect(execute(s, "pwd").shell).toBe(s);
@@ -16,23 +42,23 @@ describe("virtual shell", () => {
   it("resolves relative, absolute, parent and home paths", () => {
     let s = createShell();
     s = execute(s, "cd school").shell;
-    expect(s.cwd).toBe("/home/sonya/school");
+    expect(s.cwd).toBe("/home/emma/school");
     s = execute(s, "cd ..").shell;
-    expect(s.cwd).toBe("/home/sonya");
+    expect(s.cwd).toBe("/home/emma");
     expect(execute(s, "cd /").shell.cwd).toBe("/");
     expect(resolvePath("/", "../../tmp/./")).toBe("/tmp");
-    expect(resolvePath("/tmp", "~/notes")).toBe("/home/sonya/notes");
+    expect(resolvePath("/tmp", "~/notes")).toBe("/home/emma/notes");
   });
   it("creates folders and files and keeps the original immutable", () => {
     const original = createShell();
     let s = execute(original, "mkdir practice").shell;
-    expect(s.fs["/home/sonya/practice"].type).toBe("directory");
+    expect(s.fs["/home/emma/practice"].type).toBe("directory");
     s = execute(s, "touch practice/hello.txt").shell;
-    expect(s.fs["/home/sonya/practice/hello.txt"]).toEqual({
+    expect(s.fs["/home/emma/practice/hello.txt"]).toEqual({
       type: "file",
       content: "",
     });
-    expect(original.fs["/home/sonya/practice"]).toBeUndefined();
+    expect(original.fs["/home/emma/practice"]).toBeUndefined();
     expect(s.cwd).toBe(original.cwd);
   });
   it("reads contents, copies, renames, moves, and removes", () => {
@@ -43,7 +69,7 @@ describe("virtual shell", () => {
     expect(execute(s, "cat backup.txt").output).toBe(text);
     expect(s.fs[source]).toBeDefined();
     s = execute(s, "mv backup.txt renamed.txt").shell;
-    expect(s.fs["/home/sonya/backup.txt"]).toBeUndefined();
+    expect(s.fs["/home/emma/backup.txt"]).toBeUndefined();
     expect(execute(s, "cat renamed.txt").output).toBe(text);
     s = execute(s, "mv renamed.txt /tmp").shell;
     expect(s.fs["/tmp/renamed.txt"]).toBeDefined();
@@ -54,8 +80,8 @@ describe("virtual shell", () => {
   it("touch preserves existing content", () => {
     const s = createShell();
     const r = execute(s, "touch notes/commands.txt");
-    expect(r.shell.fs["/home/sonya/notes/commands.txt"]).toEqual(
-      s.fs["/home/sonya/notes/commands.txt"],
+    expect(r.shell.fs["/home/emma/notes/commands.txt"]).toEqual(
+      s.fs["/home/emma/notes/commands.txt"],
     );
   });
   it("reveals hidden entries only with -a", () => {
@@ -70,7 +96,7 @@ describe("virtual shell", () => {
   it("supports quoted names and completion", () => {
     let s = createShell();
     s = execute(s, 'mkdir "my notes"').shell;
-    expect(execute(s, 'cd "my notes"').shell.cwd).toBe("/home/sonya/my notes");
+    expect(execute(s, 'cd "my notes"').shell.cwd).toBe("/home/emma/my notes");
     expect(parseCommand('echo "hello world"')).toEqual(["echo", "hello world"]);
     expect(complete(s, "pw")).toEqual(["pwd"]);
     expect(complete(s, "cd sch")).toEqual(["cd school/"]);
@@ -104,7 +130,7 @@ describe("virtual shell", () => {
     expect(execute(s, "mv notes notes/sub").ok).toBe(false);
     s = execute(s, "mv notes /tmp").shell;
     expect(s.fs["/tmp/notes/commands.txt"]).toBeDefined();
-    expect(s.fs["/home/sonya/notes"]).toBeUndefined();
+    expect(s.fs["/home/emma/notes"]).toBeUndefined();
   });
   it("simulates network only for the allowed fictional host", () => {
     const s = createShell();
@@ -134,8 +160,8 @@ describe("virtual shell", () => {
 const walkthroughs = [
   ["pwd", "ls", "cd /cyberlab/public", "cat welcome.txt"],
   [
-    "mkdir /home/sonya/missions/evidence",
-    "cp /cyberlab/public/report.txt /home/sonya/missions/evidence",
+    "mkdir /home/emma/missions/evidence",
+    "cp /cyberlab/public/report.txt /home/emma/missions/evidence",
     "mv missions/evidence/report.txt missions/evidence/case-01.txt",
     "touch /tmp/scratch.txt",
     "rm /tmp/scratch.txt",
@@ -143,8 +169,8 @@ const walkthroughs = [
   [
     "cd /cyberlab/vault",
     "ls -al",
-    "cp .config-backup /home/sonya/missions/config.txt",
-    "cat /home/sonya/missions/config.txt",
+    "cp .config-backup /home/emma/missions/config.txt",
+    "cat /home/emma/missions/config.txt",
   ],
   ["cd /cyberlab/logs", "ls", "cat access.log"],
   [

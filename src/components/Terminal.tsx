@@ -1,3 +1,4 @@
+import type { UserProfile } from "../profile/profile";
 import {
   useEffect,
   useRef,
@@ -10,9 +11,11 @@ import { complete } from "../engine/commandExecutor";
 import { promptFor, type Session } from "../hooks/useAcademy";
 export function Terminal({
   session,
+  profile,
   onRun,
 }: {
   session: Session;
+  profile: UserProfile;
   onRun: (line: string) => void;
 }) {
   const [input, setInput] = useState("");
@@ -55,7 +58,7 @@ export function Terminal({
       }
     }
     if (e.key === "Tab" && !e.shiftKey) {
-      const options = complete(session.shell, input);
+      const options = complete(session.shell, input, profile);
       if (options.length) {
         e.preventDefault();
         if (options.length === 1) {
@@ -89,7 +92,7 @@ export function Terminal({
       >
         <div className="terminal-welcome">
           <strong>CYBERLAB / TRAINING ENVIRONMENT</strong>
-          <p>Welcome, Sonya. Your next discovery starts here.</p>
+          <p>Your next discovery starts here.</p>
           <p>
             Type <b>help</b> for commands. Explore freely — this is a safe
             sandbox.
@@ -116,7 +119,7 @@ export function Terminal({
         </div>
         <form onSubmit={submit} className="command-form">
           <label htmlFor="command-input" className="prompt">
-            {promptFor(session.shell)}
+            {promptFor(session.shell, profile)}
           </label>
           <div className="input-wrap">
             <input

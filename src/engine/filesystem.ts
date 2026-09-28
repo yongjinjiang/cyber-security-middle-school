@@ -1,3 +1,4 @@
+import { learnerHome, type UserProfile } from "../profile/profile";
 export type Entry = { type: "directory" } | { type: "file"; content: string };
 export type FileSystem = Record<string, Entry>;
 export type Machine = "cyberlab" | "server";
@@ -8,7 +9,6 @@ export interface ShellState {
   localCwd: string;
   machine: Machine;
 }
-export const home = "/home/sonya";
 export function parent(path: string): string {
   return path.slice(0, path.lastIndexOf("/")) || "/";
 }
@@ -18,7 +18,7 @@ export function basename(path: string): string {
 export function resolvePath(
   cwd: string,
   input: string,
-  homePath = home,
+  homePath: string,
 ): string {
   const expanded =
     input === "~" || input.startsWith("~/") ? homePath + input.slice(1) : input;
@@ -40,7 +40,8 @@ export function children(fs: FileSystem, path: string): string[] {
 export function activeFs(shell: ShellState): FileSystem {
   return shell.machine === "server" ? shell.remoteFs : shell.fs;
 }
-export function createShell(): ShellState {
+export function createShell(profile: UserProfile): ShellState {
+  const home = learnerHome(profile);
   const fs: FileSystem = Object.create(null);
   for (const path of [
     "/",
@@ -61,8 +62,7 @@ export function createShell(): ShellState {
       "A command is an instruction.\npwd shows where you are.\nls lists what is here.\ncd changes where you are.\nTry help for your command guide.",
     [home + "/school/cybersecurity.txt"]:
       "Cybersecurity means helping keep computers and information safe.\nExplore only systems you own or have permission to use.",
-    "/cyberlab/public/welcome.txt":
-      "Welcome, Junior Analyst Sonya!\nThe recovery code is ORBIT.\nYour mission: explore, understand, and help CyberLab.",
+    "/cyberlab/public/welcome.txt": `Welcome, Junior Analyst ${profile.displayName}!\nThe recovery code is ORBIT.\nYour mission: explore, understand, and help CyberLab.`,
     "/cyberlab/public/report.txt":
       "Evidence report: the lab backup completed at 09:00.\nKeep the original safe and organize a copy.",
     "/cyberlab/vault/.config-backup":

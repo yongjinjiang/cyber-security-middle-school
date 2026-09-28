@@ -1,9 +1,9 @@
+import { learnerHome, type UserProfile } from "../profile/profile";
 import { commands } from "../data/commands";
 import {
   activeFs,
   basename,
   children,
-  home,
   parent,
   resolvePath,
   type ShellState,
@@ -22,7 +22,11 @@ export interface CommandResult {
   source?: string;
   clear?: boolean;
 }
-export function execute(shell: ShellState, line: string): CommandResult {
+export function execute(
+  shell: ShellState,
+  line: string,
+  profile: UserProfile,
+): CommandResult {
   const result: CommandResult = {
     shell,
     command: "",
@@ -56,7 +60,7 @@ export function execute(shell: ShellState, line: string): CommandResult {
       return resolvePath(
         shell.cwd,
         arg,
-        shell.machine === "server" ? "/home/analyst" : home,
+        shell.machine === "server" ? "/home/analyst" : learnerHome(profile),
       );
     };
     const exists = (p: string) => {
@@ -114,7 +118,7 @@ export function execute(shell: ShellState, line: string): CommandResult {
             .map(
               (c) =>
                 (flags.some((f) => f.includes("l"))
-                  ? `${fs[c].type === "directory" ? "drwxr-xr-x" : "-rw-r--r--"}  ${shell.machine === "server" ? "analyst" : "sonya"}  `
+                  ? `${fs[c].type === "directory" ? "drwxr-xr-x" : "-rw-r--r--"}  ${shell.machine === "server" ? "analyst" : profile.username}  `
                   : "") +
                 basename(c) +
                 (fs[c].type === "directory" ? "/" : ""),
@@ -136,7 +140,7 @@ export function execute(shell: ShellState, line: string): CommandResult {
           ? target()
           : shell.machine === "server"
             ? "/home/analyst"
-            : home;
+            : learnerHome(profile);
         if (exists(p).type !== "directory")
           throw new Error("You can only cd into a directory, not a file.");
         result.target = p;
@@ -190,7 +194,7 @@ export function execute(shell: ShellState, line: string): CommandResult {
         const source = exists(src);
         let dest = path(args[1]);
         if (fs[dest]?.type === "directory")
-          dest = resolvePath(dest, basename(src));
+          dest = resolvePath(dest, basename(src), learnerHome(profile));
         result.source = src;
         result.target = dest;
         if (command === "cp" && source.type === "directory")
@@ -301,7 +305,8 @@ export function execute(shell: ShellState, line: string): CommandResult {
         break;
       case "whoami":
         exact(0);
-        result.output = shell.machine === "server" ? "analyst" : "sonya";
+        result.output =
+          shell.machine === "server" ? "analyst" : profile.username;
         result.explanation =
           "whoami displays the username on the current simulated computer.";
         break;
@@ -331,7 +336,11 @@ export function execute(shell: ShellState, line: string): CommandResult {
     };
   }
 }
-export function complete(shell: ShellState, line: string): string[] {
+export function complete(
+  shell: ShellState,
+  line: string,
+  profile: UserProfile,
+): string[] {
   const pieces = line.split(/\s+/);
   const last = pieces.pop() || "";
   if (!pieces.length)
@@ -344,7 +353,7 @@ export function complete(shell: ShellState, line: string): string[] {
   const directory = resolvePath(
     shell.cwd,
     prefix || ".",
-    shell.machine === "server" ? "/home/analyst" : home,
+    shell.machine === "server" ? "/home/analyst" : learnerHome(profile),
   );
   return children(fs, directory)
     .filter(

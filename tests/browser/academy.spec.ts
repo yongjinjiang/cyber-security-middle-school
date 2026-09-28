@@ -1,17 +1,24 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+async function enterAcademy(page: Page) {
+  await page.goto("/");
+  if (await page.getByRole("textbox", { name: "First name" }).isVisible()) {
+    await page.getByRole("textbox", { name: "First name" }).fill("Emma");
+    await page.getByRole("button", { name: "Start Learning" }).click();
+  }
+}
 test("mission, shell, quiz, history, persistence, and reset work together", async ({
   page,
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await enterAcademy(page);
   const terminal = page.getByRole("textbox", { name: "Terminal command" });
   const run = async (command: string) => {
     await terminal.fill(command);
     await terminal.press("Enter");
   };
   await expect(
-    page.getByRole("heading", { name: "Ready to explore, Sonya?" }),
+    page.getByRole("heading", { name: "Ready to explore, Emma?" }),
   ).toBeVisible();
   await run("pwd");
   await expect(page.getByText("Step 2 of 4")).toBeVisible();
@@ -23,7 +30,7 @@ test("mission, shell, quiz, history, persistence, and reset work together", asyn
     .click();
   await run("cat welcome.txt");
   await expect(
-    page.getByRole("heading", { name: "Mission accomplished, Sonya." }),
+    page.getByRole("heading", { name: "Mission accomplished, Emma." }),
   ).toBeVisible();
   await expect(page.locator(".terminal-log")).toContainText("ORBIT");
   await page.getByRole("tab", { name: "Learn commands" }).click();
@@ -36,7 +43,7 @@ test("mission, shell, quiz, history, persistence, and reset work together", asyn
   await page.reload();
   await expect(page.getByText("1/11")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Mission accomplished, Sonya." }),
+    page.getByRole("heading", { name: "Mission accomplished, Emma." }),
   ).toBeVisible();
   await run("touch /tmp/new.txt");
   await expect(page.locator(".tree-row.changed")).toContainText("new.txt");
@@ -63,7 +70,7 @@ test("mission, shell, quiz, history, persistence, and reset work together", asyn
   expect(errors).toEqual([]);
 });
 test("network mission switches machines and returns home", async ({ page }) => {
-  await page.goto("/");
+  await enterAcademy(page);
   await page.getByLabel("Choose a mission").selectOption("4");
   const input = page.getByRole("textbox", { name: "Terminal command" });
   for (const command of [
@@ -77,12 +84,12 @@ test("network mission switches machines and returns home", async ({ page }) => {
     await input.press("Enter");
   }
   await expect(
-    page.getByRole("heading", { name: "Mission accomplished, Sonya." }),
+    page.getByRole("heading", { name: "Mission accomplished, Emma." }),
   ).toBeVisible();
-  await expect(page.locator(".path-bar")).toContainText("/home/sonya");
+  await expect(page.locator(".path-bar")).toContainText("/home/emma");
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Mission accomplished, Sonya." }),
+    page.getByRole("heading", { name: "Mission accomplished, Emma." }),
   ).toBeVisible();
 });
 test("tablet and mobile avoid horizontal overflow; guide is keyboard accessible", async ({
@@ -90,7 +97,7 @@ test("tablet and mobile avoid horizontal overflow; guide is keyboard accessible"
 }) => {
   for (const width of [768, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await enterAcademy(page);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -103,11 +110,14 @@ test("tablet and mobile avoid horizontal overflow; guide is keyboard accessible"
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });
 test("corrupt storage recovers cleanly", async ({ page }) => {
-  await page.goto("/");
+  await enterAcademy(page);
   await page.evaluate(() =>
     localStorage.setItem(
-      "cyber-academy-v1",
-      JSON.stringify({ version: 1, activeMission: 400 }),
+      "cyberlab.student.emma.state",
+      JSON.stringify({
+        profile: { displayName: "Emma", username: "emma" },
+        state: { version: 1, activeMission: 400 },
+      }),
     ),
   );
   await page.reload();
@@ -116,7 +126,7 @@ test("corrupt storage recovers cleanly", async ({ page }) => {
 test("all eleven command quizzes give feedback and persist mastery", async ({
   page,
 }) => {
-  await page.goto("/");
+  await enterAcademy(page);
   await page.getByRole("tab", { name: "Learn commands" }).click();
   const commands = [
     "pwd",
@@ -151,10 +161,10 @@ test("all eleven command quizzes give feedback and persist mastery", async ({
 test("remaining missions complete through the visible terminal", async ({
   page,
 }) => {
-  await page.goto("/");
+  await enterAcademy(page);
   const walkthroughs = [
     [
-      "mkdir /home/sonya/missions/evidence",
+      "mkdir /home/emma/missions/evidence",
       "cp /cyberlab/public/report.txt missions/evidence",
       "mv missions/evidence/report.txt missions/evidence/case-01.txt",
       "touch /tmp/scratch.txt",
@@ -163,8 +173,8 @@ test("remaining missions complete through the visible terminal", async ({
     [
       "cd /cyberlab/vault",
       "ls -a",
-      "cp .config-backup /home/sonya/missions/config.txt",
-      "cat /home/sonya/missions/config.txt",
+      "cp .config-backup /home/emma/missions/config.txt",
+      "cat /home/emma/missions/config.txt",
     ],
     ["cd /cyberlab/logs", "ls", "cat access.log"],
   ];
@@ -179,12 +189,12 @@ test("remaining missions complete through the visible terminal", async ({
         .press("Enter");
     }
     await expect(
-      page.getByRole("heading", { name: "Mission accomplished, Sonya." }),
+      page.getByRole("heading", { name: "Mission accomplished, Emma." }),
     ).toBeVisible();
   }
   await page.getByLabel("Choose a mission").selectOption("1");
   await expect(
-    page.getByRole("heading", { name: "Mission accomplished, Sonya." }),
+    page.getByRole("heading", { name: "Mission accomplished, Emma." }),
   ).toBeVisible();
   await expect(page.locator(".tree")).toContainText("case-01.txt");
   await page.reload();

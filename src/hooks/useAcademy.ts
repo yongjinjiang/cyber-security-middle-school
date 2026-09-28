@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
 import { createShell, type ShellState } from "../engine/filesystem";
 import { execute, type CommandResult } from "../engine/commandExecutor";
-import { missions } from "../data/missions";
-export const STORAGE_KEY = "cyber-academy-v1";
+import { createMissions } from "../data/missions";
+import {
+  learnerHome,
+  nameIdentity,
+  type UserProfile,
+} from "../profile/profile";
+import {
+  learnerStateKey,
+  readJSON,
+  writeDevice,
+} from "../profile/deviceStorage";
 export interface TerminalLine {
   prompt: string;
   input: string;
@@ -24,32 +33,46 @@ export interface AcademyState {
   reflected: string[];
   lesson: number;
 }
-export function newSession(): Session {
-  return { shell: createShell(), step: 0, lines: [], history: [] };
+export function newSession(profile: UserProfile): Session {
+  return { shell: createShell(profile), step: 0, lines: [], history: [] };
 }
-export function freshState(): AcademyState {
+export function freshState(profile: UserProfile): AcademyState {
   return {
     version: 1,
     activeMission: 0,
-    sessions: { clue: newSession() },
+    sessions: { clue: newSession(profile) },
     awards: [],
     mastered: [],
     reflected: [],
     lesson: 0,
   };
 }
-export function promptFor(shell: ShellState): string {
-  const user = shell.machine === "server" ? "analyst" : "sonya";
-  const home = "/home/" + user;
+export function promptFor(shell: ShellState, profile: UserProfile): string {
+  const user = shell.machine === "server" ? "analyst" : profile.username;
+  const home =
+    shell.machine === "server" ? "/home/analyst" : learnerHome(profile);
   const cwd =
     shell.cwd === home || shell.cwd.startsWith(home + "/")
       ? "~" + shell.cwd.slice(home.length)
       : shell.cwd;
   return `${user}@${shell.machine}:${cwd}$`;
 }
-function load(): AcademyState {
+export function loadAcademy(profile: UserProfile): AcademyState {
+  const missions = createMissions(profile);
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    const stored = readJSON(learnerStateKey(profile.username)) as {
+      profile?: UserProfile;
+      state?: AcademyState;
+    } | null;
+    if (
+      !stored ||
+      stored.profile?.username !== profile.username ||
+      typeof stored.profile.displayName !== "string" ||
+      nameIdentity(stored.profile.displayName) !==
+        nameIdentity(profile.displayName)
+    )
+      return freshState(profile);
+    const raw = stored.state;
     if (
       !raw ||
       raw.version !== 1 ||
@@ -60,12 +83,15 @@ function load(): AcademyState {
       raw.lesson > 10 ||
       !["awards", "mastered", "reflected"].every(
         (k) =>
-          Array.isArray(raw[k]) &&
-          raw[k].every((s: unknown) => typeof s === "string"),
+          Array.isArray(raw[k as "awards" | "mastered" | "reflected"]) &&
+          raw[k as "awards" | "mastered" | "reflected"].every(
+            (s: unknown) => typeof s === "string",
+          ),
       )
     )
-      return freshState();
-    if (!raw.sessions || typeof raw.sessions !== "object") return freshState();
+      return freshState(profile);
+    if (!raw.sessions || typeof raw.sessions !== "object")
+      return freshState(profile);
     for (const [id, value] of Object.entries(raw.sessions)) {
       const s = value as Session;
       const mission = missions.find((m) => m.id === id);
@@ -86,16 +112,16 @@ function load(): AcademyState {
         !Array.isArray(s.history) ||
         !s.history.every((h) => typeof h === "string")
       )
-        return freshState();
+        return freshState(profile);
       if (
         !s.shell ||
         !["server", "cyberlab"].includes(s.shell.machine) ||
         typeof s.shell.cwd !== "string" ||
         typeof s.shell.localCwd !== "string"
       )
-        return freshState();
+        return freshState(profile);
       for (const fs of [s.shell.fs, s.shell.remoteFs]) {
-        if (!fs || fs["/"]?.type !== "directory") return freshState();
+        if (!fs || fs["/"]?.type !== "directory") return freshState(profile);
         for (const [path, e] of Object.entries(fs))
           if (
             !path.startsWith("/") ||
@@ -103,7 +129,7 @@ function load(): AcademyState {
             !["file", "directory"].includes(e.type) ||
             (e.type === "file" && typeof e.content !== "string")
           )
-            return freshState();
+            return freshState(profile);
       }
       if (
         (s.shell.machine === "server" ? s.shell.remoteFs : s.shell.fs)[
@@ -111,21 +137,23 @@ function load(): AcademyState {
         ]?.type !== "directory" ||
         s.shell.fs[s.shell.localCwd]?.type !== "directory"
       )
-        return freshState();
+        return freshState(profile);
     }
-    if (!raw.sessions[missions[raw.activeMission].id]) return freshState();
+    if (!raw.sessions[missions[raw.activeMission].id])
+      return freshState(profile);
     return raw;
   } catch {
-    return freshState();
+    return freshState(profile);
   }
 }
 export function advance(
   state: AcademyState,
   line: string,
+  profile: UserProfile,
 ): { state: AcademyState; result: CommandResult; success: string | null } {
-  const mission = missions[state.activeMission];
+  const mission = createMissions(profile)[state.activeMission];
   const session = state.sessions[mission.id];
-  const result = execute(session.shell, line);
+  const result = execute(session.shell, line, profile);
   const step = mission.steps[session.step];
   const passed = !!step && result.ok && step.check(session.shell, result);
   const award = `${mission.id}:${session.step}`;
@@ -137,7 +165,7 @@ export function advance(
       : [
           ...session.lines,
           {
-            prompt: promptFor(session.shell),
+            prompt: promptFor(session.shell, profile),
             input: line,
             output: result.output,
             ok: result.ok,
@@ -158,16 +186,15 @@ export function advance(
     success: passed ? step.why : null,
   };
 }
-export function useAcademy() {
-  const [state, setState] = useState(load);
+export function useAcademy(profile: UserProfile) {
+  const [state, setState] = useState(() => loadAcademy(profile));
   const [storageError, setStorageError] = useState(false);
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
-  }, [state]);
+    const saved = writeDevice(
+      learnerStateKey(profile.username),
+      JSON.stringify({ profile, state }),
+    );
+    setStorageError(!saved);
+  }, [state, profile]);
   return { state, setState, storageError };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Check,
@@ -25,12 +25,60 @@ import {
   newSession,
   useAcademy,
 } from "./hooks/useAcademy";
-import { missions } from "./data/missions";
-import { glossary, reflections, type Question } from "./data/lessons";
+import { createMissions } from "./data/missions";
+import {
+  glossary,
+  createLessons,
+  createReflections,
+  type Question,
+} from "./data/lessons";
 import { commands } from "./data/commands";
 import type { CommandResult } from "./engine/commandExecutor";
+import { Onboarding } from "./components/Onboarding";
+import { currentLearner, selectLearner } from "./profile/learnerStore";
+import type { UserProfile } from "./profile/profile";
+
 export default function App() {
-  const { state, setState, storageError } = useAcademy();
+  const [profile, setProfile] = useState(currentLearner);
+  const [switching, setSwitching] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(true);
+  if (!profile || switching)
+    return (
+      <Onboarding
+        onStart={(name) => {
+          const next = selectLearner(name);
+          setProfile(next.profile);
+          setProfileSaved(next.saved);
+          setSwitching(false);
+        }}
+        onCancel={profile ? () => setSwitching(false) : undefined}
+      />
+    );
+  // Remount the entire learning surface on a switch: pending quizzes, terminal
+  // input, feedback, and state setters must never cross learner boundaries.
+  return (
+    <AcademyWorkspace
+      key={profile.username}
+      profile={profile}
+      profileSaved={profileSaved}
+      onSwitch={() => setSwitching(true)}
+    />
+  );
+}
+
+function AcademyWorkspace({
+  profile,
+  profileSaved,
+  onSwitch,
+}: {
+  profile: UserProfile;
+  profileSaved: boolean;
+  onSwitch: () => void;
+}) {
+  const { state, setState, storageError } = useAcademy(profile);
+  const missions = useMemo(() => createMissions(profile), [profile]);
+  const lessons = useMemo(() => createLessons(profile), [profile]);
+  const reflections = useMemo(() => createReflections(lessons), [lessons]);
   const [tab, setTab] = useState<"missions" | "learn">("missions");
   const [hint, setHint] = useState(0);
   const [success, setSuccess] = useState<string | null>(null);
@@ -82,13 +130,14 @@ export default function App() {
       activeMission: index,
       sessions: {
         ...s.sessions,
-        [missions[index].id]: s.sessions[missions[index].id] || newSession(),
+        [missions[index].id]:
+          s.sessions[missions[index].id] || newSession(profile),
       },
     }));
     clearContext();
   };
   const run = (line: string) => {
-    const next = advance(state, line);
+    const next = advance(state, line, profile);
     setState(next.state);
     setLast(next.result);
     setWhy(false);
@@ -167,9 +216,16 @@ export default function App() {
             <BookOpen size={17} />
             <span>Field guide</span>
           </button>
-          <div className="avatar" aria-label="Sonya">
-            S
-          </div>
+          <button
+            className="learner-control"
+            onClick={onSwitch}
+            aria-label="Switch learner"
+          >
+            <span className="avatar" aria-hidden="true">
+              {Array.from(profile.displayName)[0].toUpperCase()}
+            </span>
+            <span>Switch learner</span>
+          </button>
         </div>
       </header>
       <main className="app-main">
@@ -179,7 +235,8 @@ export default function App() {
               <span /> JUNIOR ANALYST WORKSPACE
             </div>
             <h1>
-              Ready to explore, Sonya<span>?</span>
+              Ready to explore, {profile.displayName}
+              <span>?</span>
             </h1>
             <p>Small commands. Big discoveries. Your CyberLab awaits.</p>
           </div>
@@ -212,7 +269,7 @@ export default function App() {
           </span>
           <span className="save-status">
             <ShieldCheck size={15} />
-            {storageError
+            {storageError || !profileSaved
               ? "Saving unavailable — keep this tab open"
               : "Progress saved on this device"}
           </span>
@@ -244,6 +301,8 @@ export default function App() {
             <div className="learning-content" role="tabpanel">
               {tab === "missions" ? (
                 <MissionPanel
+                  missions={missions}
+                  profile={profile}
                   index={state.activeMission}
                   step={session.step}
                   hint={hint}
@@ -254,6 +313,7 @@ export default function App() {
                 />
               ) : (
                 <LessonPanel
+                  lessons={lessons}
                   index={state.lesson}
                   mastered={state.mastered}
                   onSelect={(lesson) => setState((s) => ({ ...s, lesson }))}
@@ -279,7 +339,12 @@ export default function App() {
             </div>
           </section>
           <div className="practice-column">
-            <Terminal key={mission.id} session={session} onRun={run} />
+            <Terminal
+              profile={profile}
+              key={mission.id}
+              session={session}
+              onRun={run}
+            />
             <section
               className={`change-bar ${last && !last.ok ? "has-error" : ""}`}
               aria-live="polite"
@@ -436,7 +501,7 @@ export default function App() {
             <>
               <p>
                 {modal === "reset"
-                  ? "This clears all saved missions, lesson answers, XP, and virtual files on this device. You will begin again with the original CyberLab."
+                  ? "This clears only your saved missions, lesson answers, XP, and virtual files. Other learners keep their progress. Your name stays, and you begin again with the original CyberLab."
                   : "This restores this mission’s original files and resets its checklist. Your earned XP and learned commands stay. Repeating a step does not earn duplicate XP."}
               </p>
               <div className="modal-actions">
@@ -449,11 +514,14 @@ export default function App() {
                 <button
                   className="primary-button"
                   onClick={() => {
-                    if (modal === "reset") setState(freshState());
+                    if (modal === "reset") setState(freshState(profile));
                     else
                       setState((s) => ({
                         ...s,
-                        sessions: { ...s.sessions, [mission.id]: newSession() },
+                        sessions: {
+                          ...s.sessions,
+                          [mission.id]: newSession(profile),
+                        },
                       }));
                     clearContext();
                     setModal(null);
