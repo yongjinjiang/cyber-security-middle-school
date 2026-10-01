@@ -203,3 +203,29 @@ test("onboarding fits mobile and handles an invalid saved profile", async ({
     "emma@cyberlab:~$",
   );
 });
+
+test("a numbered demo name starts fresh and preserves the original learner", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await start(page, "Sonya");
+  await run(page, "pwd");
+  await run(page, "touch original.txt");
+  await switchTo(page, "Sonya1");
+  await expect(page.locator(".command-form .prompt")).toHaveText(
+    "sonya1@cyberlab:~$",
+  );
+  await expect(page.locator(".path-bar")).toContainText("/home/sonya1");
+  await expect(page.getByText("Step 1 of 4")).toBeVisible();
+  await expect(page.locator(".tree")).not.toContainText("original.txt");
+  await run(page, "touch demo.txt");
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Ready to explore, Sonya1?" }),
+  ).toBeVisible();
+  await expect(page.locator(".tree")).toContainText("demo.txt");
+  await switchTo(page, "Sonya");
+  await expect(page.getByText("Step 2 of 4")).toBeVisible();
+  await expect(page.locator(".tree")).toContainText("original.txt");
+  await expect(page.locator(".tree")).not.toContainText("demo.txt");
+});

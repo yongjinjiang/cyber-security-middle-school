@@ -29,6 +29,7 @@ describe("profile normalization and isolation", () => {
   it.each([
     [" Sonya ", "sonya"],
     ["Emma", "emma"],
+    ["Sonya1", "sonya1"],
     ["Mary Jane", "maryjane"],
     ["O’Neil", "oneil"],
     ["Émma", "emma"],
@@ -39,6 +40,8 @@ describe("profile normalization and isolation", () => {
   );
   it("trims names, rejects blanks and limits collected input", () => {
     expect(firstName("  Emma  ")).toBe("Emma");
+    expect(firstName(" Sonya1 ")).toBe("Sonya1");
+    expect(firstName("123")).toBe("123");
     expect(() => firstName("  ")).toThrow();
     expect(() => firstName("a".repeat(33))).toThrow();
     expect(() => firstName("<script>")).toThrow();

@@ -24,7 +24,7 @@ npm run preview
 
 ## Learners on a shared device
 
-The welcome screen asks only for a first name. Press Enter or **Start Learning** to begin. **Switch learner** in the header opens the same welcome form; entering an existing first name restores that learner’s work. Cancelling returns to the current workspace.
+The welcome screen asks only for a first name or nickname; numbers are allowed, such as `Sonya1` for a separate demo learner. Press Enter or **Start Learning** to begin. **Switch learner** in the header opens the same welcome form; entering an existing first name restores that learner’s work. Cancelling returns to the current workspace.
 
 A centralized `UserProfile` contains `displayName` and a normalized, safe `username`. The profile determines prompts, home paths, initial files, examples, quizzes, and mission predicates. Usernames are lowercase ASCII letters/digits; spaces and punctuation are removed, accents are normalized, and names without ASCII letters use `student`. Distinct names with the same normalized username receive suffixes to avoid save collisions. The same first name, ignoring capitalization, intentionally reopens the same local learner; children sharing a first name on one device can use distinct first-name nicknames.
 

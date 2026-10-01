@@ -19,9 +19,9 @@ export function firstName(input: string): string {
   if (!name) throw new Error("Please enter your first name.");
   if (name.length > 32)
     throw new Error("Please use a first name with 32 characters or fewer.");
-  if (!/^[\p{L}\p{M} '\u2019-]+$/u.test(name) || !/\p{L}/u.test(name)) {
+  if (!/^[\p{L}\p{M}0-9 '\u2019-]+$/u.test(name) || !/[\p{L}0-9]/u.test(name)) {
     throw new Error(
-      "Please use letters for your first name. Hyphens and apostrophes are welcome.",
+      "Please use letters or numbers. Spaces, hyphens, and apostrophes are also welcome.",
     );
   }
   return name;
