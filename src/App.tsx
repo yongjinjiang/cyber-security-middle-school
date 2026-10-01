@@ -263,9 +263,12 @@ function AcademyWorkspace({
             <Flag size={16} />
             <strong>{completed}/5</strong> missions completed
           </span>
-          <span>
+          <span title="Pass quick checks in Learn commands. Lesson quizzes and missions are tracked separately.">
             <Check size={16} />
-            <strong>{state.mastered.length}/11</strong> commands learned
+            <strong>
+              {state.mastered.length}/{lessons.length}
+            </strong>{" "}
+            lesson quizzes passed
           </span>
           <span className="save-status">
             <ShieldCheck size={15} />
