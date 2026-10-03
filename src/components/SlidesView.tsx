@@ -7,6 +7,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Play,
@@ -18,6 +19,7 @@ import { BuildingDiff } from "./BuildingView";
 import { loadSlides } from "../slides";
 import { createShell, type ShellState } from "../engine/filesystem";
 import { execute, type CommandResult } from "../engine/commandExecutor";
+import { parseCommand } from "../engine/commandParser";
 import { promptFor, type TerminalLine } from "../hooks/useAcademy";
 import { learnerHome, type UserProfile } from "../profile/profile";
 import "../slides.css";
@@ -53,6 +55,9 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
   const [past, setPast] = useState<string[]>([]);
   // Bumped for every fresh lab so the Terminal forgets its history cursor and draft.
   const [labId, setLabId] = useState(0);
+  // Demo steps build on each other (cd public needs cd /cyberlab first), so
+  // track the next one and point at it.
+  const [step, setStep] = useState(0);
   const [last, setLast] = useState<{
     before: ShellState;
     result: CommandResult;
@@ -90,6 +95,7 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
       setLines([]);
       setPast([]);
       setLabId((n) => n + 1);
+      setStep(0);
       setLast(null);
     };
   };
@@ -144,6 +150,13 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
       setLast({ before, result });
       setLines((l) => (result.clear ? [] : [...l, entry].slice(-100)));
       setPast((h) => [...h, line].slice(-100));
+      setStep((n) =>
+        result.ok &&
+        parseCommand(line).join(" ") ===
+          parseCommand(slide.tries[n] ?? "").join(" ")
+          ? n + 1
+          : n,
+      );
     });
   };
 
@@ -210,10 +223,23 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
         >
           <div className="try-bar">
             <span>
-              <Play size={14} /> Try it
+              <Play size={14} /> Try the steps in order
             </span>
             {slide.tries.map((t, i) => (
-              <button key={i} onClick={() => run(t)}>
+              <button
+                key={i}
+                className={i < step ? "is-done" : i === step ? "is-next" : ""}
+                aria-label={`Step ${i + 1}${i < step ? " (done)" : i === step ? " (next)" : ""}: ${t}`}
+                title={
+                  i > step
+                    ? `Do step ${step + 1} first. This step builds on it.`
+                    : undefined
+                }
+                onClick={() => run(t)}
+              >
+                <b aria-hidden="true">
+                  {i < step ? <Check size={11} /> : i + 1}
+                </b>
                 <code>{t}</code>
               </button>
             ))}

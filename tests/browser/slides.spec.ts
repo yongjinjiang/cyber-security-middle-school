@@ -19,14 +19,25 @@ test("command slides show history, a sandbox REPL, and before/after buildings", 
 
   await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/#slides\/pwd$/);
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Take the elevator" }),
   ).toBeVisible();
 
   // Demo button runs in the REPL and the "you are here" marker moves.
-  await page.getByRole("button", { name: "cd /cyberlab", exact: true }).click();
+  // Demo steps are numbered; the next one is highlighted and later ones explain why.
+  const step2 = page.getByRole("button", { name: "Step 2: cd public" });
+  await expect(step2).toHaveAttribute("title", /Do step 1 first/);
+  await page
+    .getByRole("button", { name: "Step 1 (next): cd /cyberlab" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Step 1 (done): cd /cyberlab" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Step 2 (next): cd public" }),
+  ).toHaveClass(/is-next/);
   await expect(page.locator(".terminal-log")).toContainText("cd /cyberlab");
   const after = page.locator(".diff-panels figure").last();
   await expect(after.locator('.is-here[data-path="/cyberlab"]')).toBeVisible();
@@ -53,9 +64,9 @@ test("command slides show history, a sandbox REPL, and before/after buildings", 
   await expect(page.locator(".diff-effect")).toContainText("Shredded");
 
   // Non-file commands get an illustrative effect and an unchanged building.
-  await page.getByRole("button", { name: /ping/ }).click();
+  await page.getByRole("button", { name: /ping/ }).first().click();
   await page
-    .getByRole("button", { name: "ping server.cyberlab.local" })
+    .getByRole("button", { name: "Step 1 (next): ping server.cyberlab.local" })
     .click();
   await expect(page.locator(".diff-heading")).toContainText(
     "Nothing in the building changed",
