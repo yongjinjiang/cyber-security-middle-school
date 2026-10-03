@@ -1,0 +1,75 @@
+import { test, expect } from "@playwright/test";
+
+test("command slides show history, a sandbox REPL, and before/after buildings", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "First name" }).fill("Mia");
+  await page.getByRole("button", { name: "Start Learning" }).click();
+  await page.getByRole("button", { name: "Command slides" }).click();
+  await expect(page).toHaveURL(/#slides\/building$/);
+  await expect(
+    page.getByRole("heading", { name: "Your computer is a building" }),
+  ).toBeVisible();
+  await expect(page.locator(".slide-body")).toContainText(
+    "/home/mia/notes/commands.txt",
+  );
+
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/#slides\/pwd$/);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Take the elevator" }),
+  ).toBeVisible();
+
+  // Demo button runs in the REPL and the "you are here" marker moves.
+  await page.getByRole("button", { name: "cd /cyberlab", exact: true }).click();
+  await expect(page.locator(".terminal-log")).toContainText("cd /cyberlab");
+  const after = page.locator(".diff-panels figure").last();
+  await expect(after.locator('.is-here[data-path="/cyberlab"]')).toBeVisible();
+  await expect(page.locator(".diff-effect")).toContainText(
+    "Rode the elevator to the “cyberlab” floor",
+  );
+
+  // File changes: new item glows in "after", removed item marked in "before".
+  await page.goto("/#slides/rm");
+  await expect(
+    page.getByRole("heading", { name: "The paper shredder" }),
+  ).toBeVisible();
+  const terminal = page.getByRole("textbox", { name: "Terminal command" });
+  await terminal.fill("touch oops.txt");
+  await terminal.press("Enter");
+  await expect(page.locator(".diff-panels .paper.is-added")).toContainText(
+    "oops.txt",
+  );
+  await terminal.fill("rm oops.txt");
+  await terminal.press("Enter");
+  await expect(
+    page.locator(".diff-panels figure").first().locator(".paper.is-removed"),
+  ).toContainText("oops.txt");
+  await expect(page.locator(".diff-effect")).toContainText("Shredded");
+
+  // Non-file commands get an illustrative effect and an unchanged building.
+  await page.getByRole("button", { name: /ping/ }).click();
+  await page
+    .getByRole("button", { name: "ping server.cyberlab.local" })
+    .click();
+  await expect(page.locator(".diff-heading")).toContainText(
+    "Nothing in the building changed",
+  );
+
+  // The slide sandbox never touches mission progress.
+  await page.getByRole("button", { name: "Academy" }).click();
+  await expect(page.getByText("0/5")).toBeVisible();
+  await expect(page.locator(".terminal-log")).not.toContainText("ping");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#slides/mv");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});

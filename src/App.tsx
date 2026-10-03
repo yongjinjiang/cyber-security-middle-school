@@ -8,6 +8,7 @@ import {
   Flag,
   GraduationCap,
   Lightbulb,
+  Presentation,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -35,6 +36,7 @@ import {
 import { commands } from "./data/commands";
 import type { CommandResult } from "./engine/commandExecutor";
 import { Onboarding } from "./components/Onboarding";
+import { SlidesView } from "./components/SlidesView";
 import { currentLearner, selectLearner } from "./profile/learnerStore";
 import type { UserProfile } from "./profile/profile";
 
@@ -80,6 +82,24 @@ function AcademyWorkspace({
   const lessons = useMemo(() => createLessons(profile), [profile]);
   const reflections = useMemo(() => createReflections(lessons), [lessons]);
   const [tab, setTab] = useState<"missions" | "learn">("missions");
+  const viewFromHash = () =>
+    location.hash.startsWith("#slides") ? "slides" : "academy";
+  const [view, setView] = useState<"academy" | "slides">(viewFromHash);
+  useEffect(() => {
+    const onHash = () => setView(viewFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const showView = (next: "academy" | "slides") => {
+    if (next === view) return;
+    history.pushState(
+      null,
+      "",
+      next === "slides" ? "#slides" : location.pathname + location.search,
+    );
+    setView(next);
+    window.scrollTo(0, 0);
+  };
   const [hint, setHint] = useState(0);
   const [success, setSuccess] = useState<string | null>(null);
   const [last, setLast] = useState<CommandResult | null>(null);
@@ -192,9 +212,11 @@ function AcademyWorkspace({
         <a
           href="#"
           className="brand"
+          aria-label="Cyber Terminal Academy home"
           onClick={(e) => {
             e.preventDefault();
             setTab("missions");
+            showView("academy");
           }}
         >
           <span className="brand-icon">
@@ -204,6 +226,26 @@ function AcademyWorkspace({
             Cyber Terminal<span className="brand-sub">ACADEMY</span>
           </span>
         </a>
+        <nav className="view-switch" aria-label="Main view">
+          <button
+            aria-label="Academy"
+            title="Academy"
+            aria-pressed={view === "academy"}
+            onClick={() => showView("academy")}
+          >
+            <Compass size={16} />
+            <span>Academy</span>
+          </button>
+          <button
+            aria-label="Command slides"
+            title="Command slides"
+            aria-pressed={view === "slides"}
+            onClick={() => showView("slides")}
+          >
+            <Presentation size={16} />
+            <span>Command slides</span>
+          </button>
+        </nav>
         <div className="header-right">
           <span className="safe-pill">
             <ShieldCheck size={15} /> Safe simulation
@@ -228,218 +270,222 @@ function AcademyWorkspace({
           </button>
         </div>
       </header>
-      <main className="app-main">
-        <section className="welcome-row">
-          <div>
-            <div className="eyebrow welcome-eyebrow">
-              <span /> JUNIOR ANALYST WORKSPACE
-            </div>
-            <h1>
-              Ready to explore, {profile.displayName}
-              <span>?</span>
-            </h1>
-            <p>Small commands. Big discoveries. Your CyberLab awaits.</p>
-          </div>
-          <div className="rank">
-            <span className="rank-icon">
-              <GraduationCap size={25} />
-            </span>
+      {view === "slides" ? (
+        <SlidesView profile={profile} />
+      ) : (
+        <main className="app-main">
+          <section className="welcome-row">
             <div>
-              <span className="eyebrow">LEVEL {level + 1}</span>
-              <strong>{levels[level]}</strong>
-              <div className="rank-progress">
-                <span
-                  style={{ width: `${level === 3 ? 100 : (xp % 200) / 2}%` }}
-                />
+              <div className="eyebrow welcome-eyebrow">
+                <span /> JUNIOR ANALYST WORKSPACE
               </div>
+              <h1>
+                Ready to explore, {profile.displayName}
+                <span>?</span>
+              </h1>
+              <p>Small commands. Big discoveries. Your CyberLab awaits.</p>
             </div>
-            <span className="rank-xp">
-              {xp} <small>XP</small>
-            </span>
-          </div>
-        </section>
-        <div className="stats-strip">
-          <span>
-            <Flag size={16} />
-            <strong>{completed}/5</strong> missions completed
-          </span>
-          <span title="Pass quick checks in Learn commands. Lesson quizzes and missions are tracked separately.">
-            <Check size={16} />
-            <strong>
-              {state.mastered.length}/{lessons.length}
-            </strong>{" "}
-            lesson quizzes passed
-          </span>
-          <span className="save-status">
-            <ShieldCheck size={15} />
-            {storageError || !profileSaved
-              ? "Saving unavailable — keep this tab open"
-              : "Progress saved on this device"}
-          </span>
-        </div>
-        <div className="workspace">
-          <section className="learning-panel">
-            <div
-              className="panel-tabs"
-              role="tablist"
-              aria-label="Learning view"
-            >
-              <button
-                role="tab"
-                aria-selected={tab === "missions"}
-                className={tab === "missions" ? "active" : ""}
-                onClick={() => setTab("missions")}
-              >
-                <Compass size={18} /> Missions
-              </button>
-              <button
-                role="tab"
-                aria-selected={tab === "learn"}
-                className={tab === "learn" ? "active" : ""}
-                onClick={() => setTab("learn")}
-              >
-                <BookOpen size={18} /> Learn commands
-              </button>
-            </div>
-            <div className="learning-content" role="tabpanel">
-              {tab === "missions" ? (
-                <MissionPanel
-                  missions={missions}
-                  profile={profile}
-                  index={state.activeMission}
-                  step={session.step}
-                  hint={hint}
-                  setHint={setHint}
-                  success={success}
-                  onSelect={selectMission}
-                  onRestart={() => setModal("restart")}
-                />
-              ) : (
-                <LessonPanel
-                  lessons={lessons}
-                  index={state.lesson}
-                  mastered={state.mastered}
-                  onSelect={(lesson) => setState((s) => ({ ...s, lesson }))}
-                  onMaster={(command) =>
-                    setState((s) => ({
-                      ...s,
-                      mastered: s.mastered.includes(command)
-                        ? s.mastered
-                        : [...s.mastered, command],
-                    }))
-                  }
-                />
-              )}
-            </div>
-            <div className="learning-footer">
-              <Lightbulb size={19} />
-              <p>
-                Don’t just type it.
-                <br />
-                <strong>Notice what changes.</strong>
-              </p>
-              <Sparkles size={21} />
+            <div className="rank">
+              <span className="rank-icon">
+                <GraduationCap size={25} />
+              </span>
+              <div>
+                <span className="eyebrow">LEVEL {level + 1}</span>
+                <strong>{levels[level]}</strong>
+                <div className="rank-progress">
+                  <span
+                    style={{ width: `${level === 3 ? 100 : (xp % 200) / 2}%` }}
+                  />
+                </div>
+              </div>
+              <span className="rank-xp">
+                {xp} <small>XP</small>
+              </span>
             </div>
           </section>
-          <div className="practice-column">
-            <Terminal
-              profile={profile}
-              key={mission.id}
-              session={session}
-              onRun={run}
-            />
-            <section
-              className={`change-bar ${last && !last.ok ? "has-error" : ""}`}
-              aria-live="polite"
-            >
-              <div>
-                <span className="change-icon">
-                  <Sparkles size={17} />
-                </span>
+          <div className="stats-strip">
+            <span>
+              <Flag size={16} />
+              <strong>{completed}/5</strong> missions completed
+            </span>
+            <span title="Pass quick checks in Learn commands. Lesson quizzes and missions are tracked separately.">
+              <Check size={16} />
+              <strong>
+                {state.mastered.length}/{lessons.length}
+              </strong>{" "}
+              lesson quizzes passed
+            </span>
+            <span className="save-status">
+              <ShieldCheck size={15} />
+              {storageError || !profileSaved
+                ? "Saving unavailable — keep this tab open"
+                : "Progress saved on this device"}
+            </span>
+          </div>
+          <div className="workspace">
+            <section className="learning-panel">
+              <div
+                className="panel-tabs"
+                role="tablist"
+                aria-label="Learning view"
+              >
+                <button
+                  role="tab"
+                  aria-selected={tab === "missions"}
+                  className={tab === "missions" ? "active" : ""}
+                  onClick={() => setTab("missions")}
+                >
+                  <Compass size={18} /> Missions
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={tab === "learn"}
+                  className={tab === "learn" ? "active" : ""}
+                  onClick={() => setTab("learn")}
+                >
+                  <BookOpen size={18} /> Learn commands
+                </button>
+              </div>
+              <div className="learning-content" role="tabpanel">
+                {tab === "missions" ? (
+                  <MissionPanel
+                    missions={missions}
+                    profile={profile}
+                    index={state.activeMission}
+                    step={session.step}
+                    hint={hint}
+                    setHint={setHint}
+                    success={success}
+                    onSelect={selectMission}
+                    onRestart={() => setModal("restart")}
+                  />
+                ) : (
+                  <LessonPanel
+                    lessons={lessons}
+                    index={state.lesson}
+                    mastered={state.mastered}
+                    onSelect={(lesson) => setState((s) => ({ ...s, lesson }))}
+                    onMaster={(command) =>
+                      setState((s) => ({
+                        ...s,
+                        mastered: s.mastered.includes(command)
+                          ? s.mastered
+                          : [...s.mastered, command],
+                      }))
+                    }
+                  />
+                )}
+              </div>
+              <div className="learning-footer">
+                <Lightbulb size={19} />
                 <p>
-                  <strong>
-                    {last
-                      ? last.ok
-                        ? "What changed?"
-                        : "A useful clue"
-                      : "Your commands come to life here."}
-                  </strong>
-                  <span>
-                    {last
-                      ? !last.ok
-                        ? "Nothing changed. Check the terminal message and try again."
-                        : last.changed.length
-                          ? `${last.changed.length} item${last.changed.length > 1 ? "s" : ""} added or moved${last.removed.length ? ` · ${last.removed.length} old path${last.removed.length > 1 ? "s" : ""} removed` : ""}. Look for the green highlight.`
-                          : last.removed.length
-                            ? `Removed ${last.removed.join(", ")}.`
-                            : last.command === "cd" ||
-                                last.command === "ssh" ||
-                                last.command === "exit"
-                              ? `Your location is now ${last.shell.cwd} on ${last.shell.machine}.`
-                              : "No files changed. Some commands only show information."
-                      : "Watch the file tree as you explore."}
+                  Don’t just type it.
+                  <br />
+                  <strong>Notice what changes.</strong>
+                </p>
+                <Sparkles size={21} />
+              </div>
+            </section>
+            <div className="practice-column">
+              <Terminal
+                profile={profile}
+                key={mission.id}
+                session={session}
+                onRun={run}
+              />
+              <section
+                className={`change-bar ${last && !last.ok ? "has-error" : ""}`}
+                aria-live="polite"
+              >
+                <div>
+                  <span className="change-icon">
+                    <Sparkles size={17} />
                   </span>
+                  <p>
+                    <strong>
+                      {last
+                        ? last.ok
+                          ? "What changed?"
+                          : "A useful clue"
+                        : "Your commands come to life here."}
+                    </strong>
+                    <span>
+                      {last
+                        ? !last.ok
+                          ? "Nothing changed. Check the terminal message and try again."
+                          : last.changed.length
+                            ? `${last.changed.length} item${last.changed.length > 1 ? "s" : ""} added or moved${last.removed.length ? ` · ${last.removed.length} old path${last.removed.length > 1 ? "s" : ""} removed` : ""}. Look for the green highlight.`
+                            : last.removed.length
+                              ? `Removed ${last.removed.join(", ")}.`
+                              : last.command === "cd" ||
+                                  last.command === "ssh" ||
+                                  last.command === "exit"
+                                ? `Your location is now ${last.shell.cwd} on ${last.shell.machine}.`
+                                : "No files changed. Some commands only show information."
+                        : "Watch the file tree as you explore."}
+                    </span>
+                  </p>
+                </div>
+                {last && (
+                  <button
+                    className="text-button"
+                    onClick={() => setWhy(!why)}
+                    aria-expanded={why}
+                  >
+                    Why?
+                    <CircleHelp size={15} />
+                  </button>
+                )}
+              </section>
+              {why && last && <div className="why-box">{last.explanation}</div>}
+              {reflection && (
+                <div className="reflection-panel">
+                  <button
+                    aria-label="Dismiss reflection"
+                    className="icon-button reflection-close"
+                    onClick={() => setReflection(null)}
+                  >
+                    <X size={17} />
+                  </button>
+                  <Quiz
+                    key={reflection.id + reflection.question.why}
+                    question={reflection.question}
+                    label="PAUSE & THINK · +10 XP"
+                    completed={state.reflected.includes(reflection.id)}
+                    onCorrect={() =>
+                      setState((s) => ({
+                        ...s,
+                        reflected: s.reflected.includes(reflection.id)
+                          ? s.reflected
+                          : [...s.reflected, reflection.id],
+                      }))
+                    }
+                  />
+                </div>
+              )}
+              <FileTree shell={session.shell} changed={last?.changed || []} />
+              <div className="practice-note">
+                <ShieldCheck size={17} />
+                <p>
+                  Your real files are safe. Everything here lives in a pretend
+                  computer.
                 </p>
               </div>
-              {last && (
-                <button
-                  className="text-button"
-                  onClick={() => setWhy(!why)}
-                  aria-expanded={why}
-                >
-                  Why?
-                  <CircleHelp size={15} />
-                </button>
-              )}
-            </section>
-            {why && last && <div className="why-box">{last.explanation}</div>}
-            {reflection && (
-              <div className="reflection-panel">
-                <button
-                  aria-label="Dismiss reflection"
-                  className="icon-button reflection-close"
-                  onClick={() => setReflection(null)}
-                >
-                  <X size={17} />
-                </button>
-                <Quiz
-                  key={reflection.id + reflection.question.why}
-                  question={reflection.question}
-                  label="PAUSE & THINK · +10 XP"
-                  completed={state.reflected.includes(reflection.id)}
-                  onCorrect={() =>
-                    setState((s) => ({
-                      ...s,
-                      reflected: s.reflected.includes(reflection.id)
-                        ? s.reflected
-                        : [...s.reflected, reflection.id],
-                    }))
-                  }
-                />
-              </div>
-            )}
-            <FileTree shell={session.shell} changed={last?.changed || []} />
-            <div className="practice-note">
-              <ShieldCheck size={17} />
-              <p>
-                Your real files are safe. Everything here lives in a pretend
-                computer.
-              </p>
             </div>
           </div>
-        </div>
-        <footer className="app-footer">
-          <span>
-            <TerminalIcon size={14} /> CYBER TERMINAL ACADEMY{" "}
-            <span className="footer-divider">/</span> Curiosity is your
-            superpower.
-          </span>
-          <button className="text-button" onClick={() => setModal("reset")}>
-            <RotateCcw size={14} />
-            Reset progress
-          </button>
-        </footer>
-      </main>
+          <footer className="app-footer">
+            <span>
+              <TerminalIcon size={14} /> CYBER TERMINAL ACADEMY{" "}
+              <span className="footer-divider">/</span> Curiosity is your
+              superpower.
+            </span>
+            <button className="text-button" onClick={() => setModal("reset")}>
+              <RotateCcw size={14} />
+              Reset progress
+            </button>
+          </footer>
+        </main>
+      )}
       {modal && (
         <dialog
           className={`modal ${modal === "guide" ? "guide-modal" : ""}`}

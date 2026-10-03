@@ -49,6 +49,7 @@ No emails, last-name fields, passwords, ages, accounts, analytics, or learner-da
 - Mission selection preserves each mission’s independent workspace. Switching missions does not carry over its files. Restart restores only that mission’s files/checklist; earned XP stays.
 - Each learner’s progress, quiz mastery, command history, and virtual filesystems persist separately in localStorage on the current browser/origin. Clearing browser data removes them. Nothing syncs between devices. Reset progress has an explicit confirmation.
 - Command history with ↑/↓, Tab completion for commands and paths, and a field guide with a glossary.
+- **Command slides** (header → *Command slides*, or open `#slides/cd`): one slide per command. The left side has a short history and memory tips. On the right, a sandbox terminal with one-click demo commands and a **before → after building**: `/` is the front door, top-level folders are floors, then rooms, cabinets and drawers; files are papers; `~` jumps to your own room. File changes glow or are crossed out. Commands that change no files, like `pwd`, `cat`, `ping` and `echo`, get a matching picture instead. Each slide starts from a fresh demo lab and never changes missions, XP or saved files. Use ←/→ to flip slides. Slides are plain HTML files in `src/slides/` (see its README).
 
 ## Supported commands
 
@@ -89,7 +90,9 @@ src/
     missions.ts         # Mission steps and effect-based completion predicates
   profile/              # UserProfile, normalization, save keys, learner selection, migration
   hooks/useAcademy.ts   # Validated per-learner state, awards, mission transitions
-  components/           # Terminal, FileTree, Quiz, LessonPanel, MissionPanel
+  components/           # Terminal, FileTree, Quiz, LessonPanel, MissionPanel,
+                        # SlidesView, BuildingView (before/after building diagram)
+  slides/               # One HTML file per command slide + loader
   App.tsx               # Workspace, navigation, dialogs, feedback
   styles.css            # Responsive design and reduced-motion support
 ```
@@ -114,7 +117,7 @@ Unit tests cover path handling, filesystem operations, safe simulation boundarie
 3. Push a commit to `main`, or run **Actions → Deploy Academy to GitHub Pages → Run workflow**.
 4. The workflow installs dependencies, runs unit/browser tests, builds, and deploys `dist/`. The deployment job provides the published URL, normally `https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/`.
 
-Vite uses `base: './'`, so asset URLs work at a repository subpath, on a user Pages site, or with a custom domain. The app uses a single page with no history-router routes, so no 404 rewrite is needed. Only `dist/` is published. This project is published from `yongjinjiang/cyber-security-middle-school`. Changes pushed to `main` are tested and deployed automatically by the Pages workflow.
+Vite uses `base: './'`, so asset URLs work at a repository subpath, on a user Pages site, or with a custom domain. The app is a single page; the slides view uses `#slides/…` hash links, so no 404 rewrite is needed. Only `dist/` is published. This project is published from `yongjinjiang/cyber-security-middle-school`. Changes pushed to `main` are tested and deployed automatically by the Pages workflow.
 
 ## Deliberately left for version 2
 

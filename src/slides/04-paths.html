@@ -1,0 +1,29 @@
+<article
+  data-command="paths"
+  data-title="Two ways to give directions"
+  data-tagline="Start from the front door, or start from where you are standing."
+  data-hue="45"
+  data-try="cd /cyberlab/public | cd ../logs | cd ~/notes | cd .. | cd ./school"
+>
+  <section class="s-block s-story">
+    <h3><span>🗺️</span> Absolute vs. relative</h3>
+    <ul class="s-legend">
+      <li><b class="k-door">/cyberlab/logs</b> <span><strong>Absolute:</strong> starts with <code>/</code>, so the directions begin at the front door. They work from anywhere.</span></li>
+      <li><b class="k-room">../logs</b> <span><strong>Relative:</strong> the directions begin where you are standing now.</span></li>
+      <li><b class="k-home">~/notes</b> <span><strong>Home shortcut:</strong> <code>~</code> means “my room,” so this is the notes cabinet in your room.</span></li>
+    </ul>
+  </section>
+  <section class="s-block s-remember">
+    <h3><span>🧠</span> Remember it</h3>
+    <ul>
+      <li><code>.</code> (one dot) = <strong>right here</strong>.</li>
+      <li><code>..</code> (two dots) = <strong>one step back out</strong>, to the parent.</li>
+      <li>A path starting with <code>/</code> starts at the front door.</li>
+    </ul>
+    <p class="s-tip">
+      Why <code>~</code>? A popular story says that on the ADM-3A terminal, which some early
+      Unix programmers used, the <kbd>HOME</kbd> key was also the <kbd>~</kbd> key. In
+      1978, Bill Joy’s C shell made <code>~</code> mean “home.”
+    </p>
+  </section>
+</article>

@@ -22,10 +22,12 @@ export function Terminal({
   const [cursor, setCursor] = useState(-1);
   const [draft, setDraft] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const bottom = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "nearest" });
+    // Scroll only the terminal itself, never the page around it.
+    const el = screen.current;
+    if (el) el.scrollTop = el.scrollHeight;
   }, [session.lines]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +43,9 @@ export function Terminal({
       if (!session.history.length) return;
       if (cursor === -1) setDraft(input);
       const next =
-        cursor < 0 ? session.history.length - 1 : Math.max(0, cursor - 1);
+        cursor < 0
+          ? session.history.length - 1
+          : Math.min(session.history.length - 1, Math.max(0, cursor - 1));
       setCursor(next);
       setInput(session.history[next]);
     }
@@ -85,6 +89,7 @@ export function Terminal({
         <span className="terminal-mode">SIMULATION</span>
       </div>
       <div
+        ref={screen}
         className="terminal-screen"
         onClick={(e) => {
           if (e.target === e.currentTarget) field.current?.focus();
@@ -159,7 +164,6 @@ export function Terminal({
             ))}
           </div>
         )}
-        <div ref={bottom} />
       </div>
       <div className="terminal-footer">
         <span>
