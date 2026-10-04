@@ -8,7 +8,7 @@ import {
   resolvePath,
   type ShellState,
 } from "./filesystem";
-import { parseCommand } from "./commandParser";
+import { parseCommand, splitRedirect } from "./commandParser";
 export interface CommandResult {
   shell: ShellState;
   command: string;
@@ -21,6 +21,10 @@ export interface CommandResult {
   target?: string;
   source?: string;
   clear?: boolean;
+  /** Set when echo wrote into a file with > or >>. */
+  redirect?: ">" | ">>";
+  /** The file's text before that write; undefined if the file is new. */
+  oldContent?: string;
 }
 export function execute(
   shell: ShellState,
@@ -38,13 +42,18 @@ export function execute(
     removed: [],
   };
   try {
-    const [command = "", ...args] = parseCommand(line);
+    const { command: commandLine, redirect } = splitRedirect(line);
+    const [command = "", ...args] = parseCommand(commandLine);
     result.command = command;
     result.args = args;
-    if (!command) return { ...result, ok: true };
-    if (args.some((a) => ["|", ">", ">>", "&&", ";"].includes(a)))
+    if (redirect && command !== "echo")
       throw new Error(
-        "Pipes, redirection, and chained commands are not part of this simulator. Run one command at a time.",
+        "In this lab, > and >> work with echo only. Try: echo hello > note.txt",
+      );
+    if (!command) return { ...result, ok: true };
+    if (args.some((a) => ["|", "&&", ";"].includes(a)))
+      throw new Error(
+        "Pipes and chained commands are not part of this simulator. Run one command at a time.",
       );
     const fs = activeFs(shell);
     const nextFs = { ...fs };
@@ -310,11 +319,41 @@ export function execute(
         result.explanation =
           "whoami displays the username on the current simulated computer.";
         break;
-      case "echo":
-        result.output = args.join(" ");
+      case "echo": {
+        const text = args.join(" ");
+        if (!redirect) {
+          result.output = text;
+          result.explanation =
+            "echo prints its arguments as text. Add > file to write them into a file instead.";
+          break;
+        }
+        const p = path(redirect.target);
+        result.target = p;
+        writable(p);
+        const old = fs[p];
+        if (old?.type === "directory")
+          throw new Error(
+            `${p} is a directory. Write into a file name instead.`,
+          );
+        result.redirect = redirect.mode;
+        result.oldContent = old?.content;
+        nextFs[p] = {
+          type: "file",
+          content:
+            redirect.mode === ">>" && old?.content
+              ? old.content + "\n" + text
+              : text,
+        };
+        result.changed = [p];
+        commit();
         result.explanation =
-          "echo prints its arguments as text. It does not write a file in this simulator.";
+          redirect.mode === ">>"
+            ? `>> added “${text}” as a new line at the end of ${p}. The old lines stayed.`
+            : old
+              ? `> replaced everything in ${p} with “${text}”. The old text is gone! Use >> to add instead.`
+              : `> created ${p} and wrote “${text}” into it. Nothing was printed on the screen.`;
         break;
+      }
       default:
         throw new Error(
           `Command “${command}” is not in this lab. Type help to see the supported commands.`,

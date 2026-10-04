@@ -23,7 +23,11 @@ export const commands = [
     "Enter the fictional training server.",
   ],
   ["exit", "exit", "Leave the fictional server and return to the lab."],
-  ["echo", "echo text", "Print text (redirection is not supported)."],
+  [
+    "echo",
+    "echo text [> file | >> file]",
+    "Print text; > writes it into a file, >> adds it to the end.",
+  ],
   ["whoami", "whoami", "Show your simulated username."],
   ["clear", "clear", "Clear terminal output; keep files and progress."],
   ["help", "help", "Show this guide."],

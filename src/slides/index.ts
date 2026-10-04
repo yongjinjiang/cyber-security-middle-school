@@ -23,13 +23,14 @@ export function parseSlide(file: string, source: string): Slide {
     .replace(/^.*\//, "")
     .replace(/\.html$/, "")
     .replace(/^\d+-/, "");
-  const open = source.match(/<article\b([^>]*)>/);
+  // Attribute values may contain ">" (e.g. data-try="echo hi > f"), so match quoted values.
+  const open = source.match(/<article\b((?:\s+[\w-]+="[^"]*")*)\s*>/);
   const close = source.lastIndexOf("</article>");
   if (!open || open.index === undefined || close < 0)
     throw new Error(`Slide ${file} needs one <article> element.`);
   const attrs: Record<string, string> = {};
   for (const [, name, value] of open[1].matchAll(/([\w-]+)="([^"]*)"/g))
-    attrs[name] = value;
+    attrs[name] = decode(value);
   if (!attrs["data-command"] || !attrs["data-title"])
     throw new Error(`Slide ${file} needs data-command and data-title.`);
   return {
@@ -44,6 +45,14 @@ export function parseSlide(file: string, source: string): Slide {
       .filter(Boolean),
     html: source.slice(open.index + open[0].length, close).trim(),
   };
+}
+
+function decode(text: string): string {
+  return text
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&");
 }
 
 export const slideFiles = Object.keys(sources).sort();

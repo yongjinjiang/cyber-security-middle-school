@@ -49,28 +49,29 @@ No emails, last-name fields, passwords, ages, accounts, analytics, or learner-da
 - Mission selection preserves each mission’s independent workspace. Switching missions does not carry over its files. Restart restores only that mission’s files/checklist; earned XP stays.
 - Each learner’s progress, quiz mastery, command history, and virtual filesystems persist separately in localStorage on the current browser/origin. Clearing browser data removes them. Nothing syncs between devices. Reset progress has an explicit confirmation.
 - Command history with ↑/↓, Tab completion for commands and paths, and a field guide with a glossary.
-- **Command slides** (header → *Command slides*, or open `#slides/cd`): one slide per command. The left side has a short history and memory tips. On the right, a sandbox terminal with one-click demo commands and a **before → after building**: `/` is the front door, top-level folders are floors, then rooms, cabinets and drawers; files are papers; `~` jumps to your own room. File changes glow or are crossed out. Commands that change no files, like `pwd`, `cat`, `ping` and `echo`, get a matching picture instead. Each slide starts from a fresh demo lab and never changes missions, XP or saved files. Use ←/→ to flip slides. Slides are plain HTML files in `src/slides/` (see its README).
+- **Command slides** (header → _Command slides_, or open `#slides/cd`): one slide per command. The left side has a short history and memory tips. On the right, a sandbox terminal with one-click demo commands and a **before → after building**: `/` is the front door, top-level folders are floors, then rooms, cabinets and drawers; files are papers; `~` jumps to your own room. File changes glow or are crossed out. Commands that change no files, like `pwd`, `cat`, `ping` and `echo`, get a matching picture instead. Each slide starts from a fresh demo lab and never changes missions, XP or saved files. Use ←/→ to flip slides. Slides are plain HTML files in `src/slides/` (see its README).
 
 ## Supported commands
 
-| Command                             | Supported behavior                                            |
-| ----------------------------------- | ------------------------------------------------------------- |
-| `pwd`                               | Show current path                                             |
-| `ls [-a] [-l] [path]`               | List entries, hidden names, or simulated details; `-al` works |
-| `cd [directory]`                    | Relative/absolute paths, `..`, `/`, `~`, and home by default  |
-| `mkdir directory`                   | Make one directory whose parent already exists                |
-| `touch file`                        | Create an empty file; keep existing content                   |
-| `cat file`                          | Read one text file                                            |
-| `cp source destination`             | Copy a file to a new path or existing directory               |
-| `mv source destination`             | Move/rename files or directory subtrees                       |
-| `rm file`                           | Remove one file                                               |
-| `ping server.cyberlab.local`        | Three fictional replies; `10.0.0.15` also works               |
-| `ssh analyst@server.cyberlab.local` | Switch to a separate fictional server filesystem              |
-| `exit`                              | Return from the server to the saved local directory           |
-| `echo text`, `whoami`               | Display text or simulated user                                |
-| `help`, `clear`                     | Command reference or clear terminal output                    |
+| Command                             | Supported behavior                                             |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `pwd`                               | Show current path                                              |
+| `ls [-a] [-l] [path]`               | List entries, hidden names, or simulated details; `-al` works  |
+| `cd [directory]`                    | Relative/absolute paths, `..`, `/`, `~`, and home by default   |
+| `mkdir directory`                   | Make one directory whose parent already exists                 |
+| `touch file`                        | Create an empty file; keep existing content                    |
+| `cat file`                          | Read one text file                                             |
+| `cp source destination`             | Copy a file to a new path or existing directory                |
+| `mv source destination`             | Move/rename files or directory subtrees                        |
+| `rm file`                           | Remove one file                                                |
+| `ping server.cyberlab.local`        | Three fictional replies; `10.0.0.15` also works                |
+| `ssh analyst@server.cyberlab.local` | Switch to a separate fictional server filesystem               |
+| `exit`                              | Return from the server to the saved local directory            |
+| `echo text`, `whoami`               | Display text or simulated user                                 |
+| `echo text > file`, `>> file`       | Write text into a file (replace), or add it as a new last line |
+| `help`, `clear`                     | Command reference or clear terminal output                     |
 
-Use quotes for names with spaces, e.g. `mkdir "school notes"`. This intentionally small teaching shell does not implement all POSIX syntax. It refuses destination overwrites, recursive copy/removal, pipelines, redirection, or chained commands. File permissions in `ls -l` are illustrative; permissions and timestamps are not modeled. Files beginning with `.` are hidden by convention, not encrypted or access-controlled.
+Use quotes for names with spaces, e.g. `mkdir "school notes"`. This intentionally small teaching shell does not implement all POSIX syntax. Redirection works only with echo (`>` replaces, `>>` appends). It refuses destination overwrites, recursive copy/removal, pipelines, or chained commands. File permissions in `ls -l` are illustrative; permissions and timestamps are not modeled. Files beginning with `.` are hidden by convention, not encrypted or access-controlled.
 
 ## Safety and privacy
 
@@ -121,4 +122,4 @@ Vite uses `base: './'`, so asset URLs work at a repository subpath, on a user Pa
 
 ## Deliberately left for version 2
 
-A fuller shell (pipes, redirection, multi-file commands), file editing, advanced permission modeling, custom missions, optional sound, and cross-device progress. No real shell or unauthorized intrusion exercises are planned.
+A fuller shell (pipes, redirection for every command, multi-file commands), file editing, advanced permission modeling, custom missions, optional sound, and cross-device progress. No real shell or unauthorized intrusion exercises are planned.

@@ -1,25 +1,28 @@
 <article
-  data-command="echo"
-  data-title="Echo, echo, echo…"
-  data-tagline="echo repeats whatever you say, like shouting in a canyon."
+  data-command="echo · > · >>"
+  data-title="Echo, echo, echo… and write it down"
+  data-tagline="echo repeats what you say. Add > or >> and the words land on a paper instead."
   data-hue="300"
-  data-try="echo Hello building! | echo hi     there | echo 'hi     there'"
+  data-try="echo Hello building! | echo hello > file1 | cat file1 | echo hello1 > file1 | cat file1 | echo he >> file1 | cat file1"
 >
   <section class="s-block s-story">
     <h3><span>📜</span> A little history</h3>
     <p>
-      <code>echo</code> appeared in early Unix (<strong>Version 2, 1972</strong>). It sounds
-      too simple to be useful, but programmers use it all the time in scripts to show
-      messages like “Done!”
+      <code>echo</code> appeared in early Unix (<strong>Version 2, 1972</strong>). The very
+      first Unix shell (1971) already let you point the <code>&gt;</code> arrow at a file to
+      catch a command’s words. Programmers still use <code>echo … &gt; file</code> every day
+      to write quick notes and settings.
     </p>
   </section>
   <section class="s-block s-remember">
     <h3><span>🧠</span> Remember it</h3>
     <ul>
-      <li>Shout into a canyon: <em>Hello!</em> … <em>Hello!</em> The canyon repeats you.</li>
-      <li>Nothing in the building changes. It only makes sound.</li>
+      <li>Shout into a canyon: <em>Hello!</em> … <em>Hello!</em> On its own, echo just repeats you on the screen.</li>
+      <li><code>&gt;</code> is an arrow pointing <strong>into</strong> the paper. It wipes the paper clean, then writes. Careful: the old words are gone!</li>
+      <li><code>&gt;&gt;</code> = two arrows = <strong>add more</strong>. The words go on a new line at the bottom, and the old lines stay.</li>
+      <li>If the paper doesn’t exist yet, both arrows make it for you.</li>
       <li>Quotes keep your spaces exactly as typed: <code>echo 'hi     there'</code>. Without quotes, extra spaces shrink to one.</li>
     </ul>
   </section>
-  <p class="s-building">🏢 <strong>In the building:</strong> your words echo back off the walls. No papers or rooms change.</p>
+  <p class="s-building">🏢 <strong>In the building:</strong> plain echo changes nothing. With an arrow, a paper appears or changes (it glows green), and you can compare the old and new words.</p>
 </article>

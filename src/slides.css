@@ -830,6 +830,26 @@
   max-height: 140px;
   overflow: auto;
 }
+.paper-compare {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--c);
+  font-weight: 800;
+}
+.paper-compare .effect-paper {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.effect-paper.is-before {
+  opacity: 0.6;
+}
+.effect-paper.is-old {
+  opacity: 0.55;
+  text-decoration: line-through;
+  text-decoration-color: #e5484d88;
+}
 .echo-bubble {
   font:
     600 15px "IBM Plex Mono",

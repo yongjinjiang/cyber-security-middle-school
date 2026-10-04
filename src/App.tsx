@@ -414,7 +414,7 @@ function AcademyWorkspace({
                         ? !last.ok
                           ? "Nothing changed. Check the terminal message and try again."
                           : last.changed.length
-                            ? `${last.changed.length} item${last.changed.length > 1 ? "s" : ""} added or moved${last.removed.length ? ` · ${last.removed.length} old path${last.removed.length > 1 ? "s" : ""} removed` : ""}. Look for the green highlight.`
+                            ? `${last.changed.length} item${last.changed.length > 1 ? "s" : ""} added, moved or changed${last.removed.length ? ` · ${last.removed.length} old path${last.removed.length > 1 ? "s" : ""} removed` : ""}. Look for the green highlight.`
                             : last.removed.length
                               ? `Removed ${last.removed.join(", ")}.`
                               : last.command === "cd" ||

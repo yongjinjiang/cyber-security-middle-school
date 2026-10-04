@@ -61,6 +61,7 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
   const [last, setLast] = useState<{
     before: ShellState;
     result: CommandResult;
+    line: string;
   } | null>(null);
   const slide = slides[index];
   const rail = useRef<HTMLElement>(null);
@@ -147,7 +148,7 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
     };
     transition(() => {
       setShell(result.shell);
-      setLast({ before, result });
+      setLast({ before, result, line });
       setLines((l) => (result.clear ? [] : [...l, entry].slice(-100)));
       setPast((h) => [...h, line].slice(-100));
       setStep((n) =>
@@ -260,6 +261,7 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
           <BuildingDiff
             before={last?.before ?? null}
             result={last?.result ?? null}
+            line={last?.line ?? ""}
             current={shell}
             home={learnerHome(profile)}
           />

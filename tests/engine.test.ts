@@ -116,13 +116,43 @@ describe("virtual shell", () => {
     'echo "unclosed',
     'touch ""',
     "rm -rf /",
-    "echo x > file",
+    "echo x >",
+    "echo x > a b",
+    "echo x > notes",
+    "echo x > /missing/f.txt",
+    "ls > out.txt",
+    "ls | cat",
   ])("returns a helpful error and no mutation for %s", (cmd) => {
     const s = createShell();
     const r = execute(s, cmd);
     expect(r.ok).toBe(false);
     expect(r.output.length).toBeGreaterThan(10);
     expect(r.shell).toBe(s);
+  });
+  it("echo writes with > and appends with >>, like a real shell", () => {
+    let s = execute(createShell(), "touch file1").shell;
+    const write = (line: string) => {
+      const r = execute(s, line);
+      expect(r.ok, r.output).toBe(true);
+      s = r.shell;
+      return r;
+    };
+    const first = write("echo hello>file1");
+    expect(first.output).toBe("");
+    expect(first.redirect).toBe(">");
+    expect(first.oldContent).toBe("");
+    expect(first.changed).toEqual(["/home/emma/file1"]);
+    expect(write("cat file1").output).toBe("hello");
+    write("echo hello1>file1");
+    expect(write("cat file1").output).toBe("hello1");
+    expect(write("echo he>>file1").oldContent).toBe("hello1");
+    expect(write("cat file1").output).toBe("hello1\nhe");
+    write("echo 'a > b' >> new.txt");
+    expect(s.fs["/home/emma/new.txt"]).toEqual({
+      type: "file",
+      content: "a > b",
+    });
+    expect(execute(s, 'echo ">"').output).toBe(">");
   });
   it("moves directory subtrees and protects ancestors", () => {
     let s = createShell();

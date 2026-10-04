@@ -44,6 +44,12 @@ describe("command slides", () => {
         '<article data-command="ls" data-title="T" data-try="ls | pwd"><p>Hi</p></article>',
       ),
     ).toMatchObject({ id: "x", tries: ["ls", "pwd"], html: "<p>Hi</p>" });
+    expect(
+      parseSlide(
+        "99-x.html",
+        '<article data-command="echo · >" data-title="T" data-try="echo a > f | cat f &amp;&gt;"><p>Hi</p></article>',
+      ),
+    ).toMatchObject({ command: "echo · >", tries: ["echo a > f", "cat f &>"] });
   });
   it("names building spaces by depth", () => {
     const fs = createShell(profile).fs;

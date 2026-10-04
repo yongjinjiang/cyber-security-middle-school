@@ -250,7 +250,43 @@ function Effect({
           </div>
         </div>
       );
-    case "echo":
+    case "echo": {
+      if (result.redirect) {
+        const name = basename(t!);
+        const paper = fs[t!];
+        const now = paper?.type === "file" ? paper.content : "";
+        return (
+          <div className="effect">
+            <FileText size={18} />
+            <div>
+              <strong>
+                {result.redirect === ">>"
+                  ? `>> added a new line at the end of “${name}”.`
+                  : result.oldContent === undefined
+                    ? `> made a new paper “${name}” and wrote on it.`
+                    : `> wiped “${name}” clean and wrote new words.`}
+              </strong>
+              <div className="paper-compare">
+                {result.oldContent !== undefined && (
+                  <>
+                    <pre
+                      className={`effect-paper ${result.redirect === ">" ? "is-old" : "is-before"}`}
+                    >
+                      {result.oldContent || "(empty)"}
+                    </pre>
+                    <span aria-hidden="true">→</span>
+                  </>
+                )}
+                <pre className="effect-paper">{now}</pre>
+              </div>
+              <p>
+                Nothing was printed on the screen. The words went into the
+                paper.
+              </p>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="effect">
           <Megaphone size={18} />
@@ -263,6 +299,7 @@ function Effect({
           </div>
         </div>
       );
+    }
     case "whoami":
       return (
         <div className="effect">
@@ -379,11 +416,14 @@ export function BuildingDiff({
   result,
   current,
   home,
+  line,
 }: {
   before: ShellState | null;
   result: CommandResult | null;
   current: ShellState;
   home: string;
+  /** The command exactly as typed, e.g. "echo hi > note.txt". */
+  line: string;
 }) {
   if (!before || !result)
     return (
@@ -440,7 +480,7 @@ export function BuildingDiff({
     <section className="building-diff" aria-label="Building before and after">
       <div className={`diff-heading ${result.ok ? "" : "has-error"}`}>
         <strong>
-          <code>{[result.command, ...result.args].join(" ")}</code>
+          <code>{line}</code>
         </strong>
         <span>
           {!result.ok
