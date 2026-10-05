@@ -19,6 +19,7 @@ import { BuildingDiff } from "./BuildingView";
 import { loadSlides } from "../slides";
 import { createShell, type ShellState } from "../engine/filesystem";
 import { execute, type CommandResult } from "../engine/commandExecutor";
+import { recordShortcut } from "../data/shortcuts";
 import { parseCommand } from "../engine/commandParser";
 import { promptFor, type TerminalLine } from "../hooks/useAcademy";
 import { learnerHome, type UserProfile } from "../profile/profile";
@@ -257,6 +258,8 @@ export function SlidesView({ profile }: { profile: UserProfile }) {
             profile={profile}
             session={{ shell, step: 0, lines, history: past }}
             onRun={run}
+            onClear={() => transition(() => setLines([]))}
+            onShortcut={(event) => recordShortcut(profile.username, event)}
           />
           <BuildingDiff
             before={last?.before ?? null}

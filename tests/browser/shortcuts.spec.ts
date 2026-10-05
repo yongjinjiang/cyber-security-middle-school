@@ -112,3 +112,31 @@ test("keyboard tricks page detects each shortcut and saves per learner", async (
   ).toBeLessThanOrEqual(390);
   expect(errors).toEqual([]);
 });
+
+
+test("slide shortcuts preserve history and persist discoveries across views", async ({ page }) => {
+  await page.goto("/#slides/pwd");
+  await page.getByRole("textbox", { name: "First name" }).fill("Mia");
+  await page.getByRole("button", { name: "Start Learning" }).click();
+  const input = page.getByRole("textbox", { name: "Terminal command" });
+  const log = page.locator(".terminal-log");
+  await input.fill("pwd");
+  await input.press("Enter");
+  await expect(log).toContainText("/home/mia");
+  await input.press("Control+l");
+  await expect(log.locator(".terminal-entry")).toHaveCount(0);
+  await input.press("ArrowUp");
+  await expect(input).toHaveValue("pwd");
+  await input.fill("!!");
+  await input.press("Enter");
+  await expect(log).toContainText("/home/mia");
+  await input.fill("cat notes/com");
+  await input.press("Tab");
+  await expect(input).toHaveValue("cat notes/commands.txt");
+  await page.getByRole("button", { name: "Keyboard tricks", exact: true }).click();
+  await expect(page.locator(".tricks-score strong")).toHaveText("4/8");
+  await page.reload();
+  await expect(page.locator(".tricks-score strong")).toHaveText("4/8");
+  await page.getByRole("button", { name: "Academy", exact: true }).click();
+  await expect(page.getByText("0/8", { exact: true })).toBeVisible();
+});

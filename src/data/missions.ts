@@ -352,6 +352,7 @@ export function createMissions(profile: UserProfile): Mission[] {
             return (
               at("echo", `${home}/missions/field-notes.txt`)(b, r) &&
               r.redirect === ">>" &&
+              !!r.oldContent &&
               notes?.type === "file" &&
               notes.content.includes("\n")
             );

@@ -368,9 +368,8 @@ export function execute(
         nextFs[p] = {
           type: "file",
           content:
-            redirect.mode === ">>" && old?.content
-              ? old.content + "\n" + text
-              : text,
+            (redirect.mode === ">>" ? (old?.content ?? "") : "") +
+            text + "\n",
         };
         result.changed = [p];
         commit();

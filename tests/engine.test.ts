@@ -144,15 +144,15 @@ describe("virtual shell", () => {
     expect(first.redirect).toBe(">");
     expect(first.oldContent).toBe("");
     expect(first.changed).toEqual(["/home/emma/file1"]);
-    expect(write("cat file1").output).toBe("hello");
+    expect(write("cat file1").output).toBe("hello\n");
     write("echo hello1>file1");
-    expect(write("cat file1").output).toBe("hello1");
-    expect(write("echo he>>file1").oldContent).toBe("hello1");
-    expect(write("cat file1").output).toBe("hello1\nhe");
+    expect(write("cat file1").output).toBe("hello1\n");
+    expect(write("echo he>>file1").oldContent).toBe("hello1\n");
+    expect(write("cat file1").output).toBe("hello1\nhe\n");
     write("echo 'a > b' >> new.txt");
     expect(s.fs["/home/emma/new.txt"]).toEqual({
       type: "file",
-      content: "a > b",
+      content: "a > b\n",
     });
     expect(execute(s, 'echo ">"').output).toBe(">");
   });
@@ -429,5 +429,34 @@ describe("QA regressions", () => {
     ])
       s = advance(s, line).state;
     expect(s.sessions.notes.step).toBe(2);
+  });
+});
+
+
+describe("echo newline regressions", () => {
+  it("preserves blank lines and appends to unterminated text without adding a separator", () => {
+    let s = createShell();
+    for (const line of ["echo > note.txt", "echo >> note.txt", "echo hello >> note.txt"])
+      s = execute(s, line).shell;
+    expect(execute(s, "cat note.txt").output).toBe("\n\nhello\n");
+    s.fs["/home/emma/note.txt"] = { type: "file", content: "old" };
+    s = execute(s, "echo new >> note.txt").shell;
+    expect(execute(s, "cat note.txt").output).toBe("oldnew\n");
+    s = execute(s, "echo > note.txt").shell;
+    expect(execute(s, "cat note.txt").output).toBe("\n");
+  });
+
+  it("advances Field notes after a blank first line but not after losing the first note", () => {
+    for (const removeFirst of [false, true]) {
+      let s = freshState();
+      s.activeMission = missions.findIndex((m) => m.id === "notes");
+      s.sessions.notes = newSession();
+      for (const line of ["whoami", "echo > ~/missions/field-notes.txt"])
+        s = advance(s, line).state;
+      expect(s.sessions.notes.step).toBe(2);
+      if (removeFirst) s = advance(s, "rm ~/missions/field-notes.txt").state;
+      s = advance(s, "echo hello >> ~/missions/field-notes.txt").state;
+      expect(s.sessions.notes.step).toBe(removeFirst ? 2 : 3);
+    }
   });
 });
