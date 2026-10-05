@@ -38,12 +38,28 @@ export function splitRedirect(line: string): {
   redirect?: Redirect;
 } {
   let quote = "";
+  // Unquoted | ; & would pipe or chain in a real shell; quoted ones are text.
+  for (const char of line) {
+    if (quote) {
+      if (char === quote) quote = "";
+    } else if (char === '"' || char === "'") quote = char;
+    else if ("|;&".includes(char))
+      throw new Error(
+        "Pipes and chained commands are not part of this simulator. Run one command at a time.",
+      );
+  }
   for (let i = 0; i < line.length; i++) {
     const char = line[i];
     if (quote) {
       if (char === quote) quote = "";
     } else if (char === '"' || char === "'") quote = char;
     else if (char === ">") {
+      // 2> (error output) starts a word with digits right before the arrow.
+      const digits = line.slice(0, i).match(/(^|\s)\d+$/);
+      if (digits)
+        throw new Error(
+          "Only > and >> are part of this lab. (2> sends error messages to a file.)",
+        );
       const mode = line[i + 1] === ">" ? ">>" : ">";
       const rest = parseCommand(line.slice(i + mode.length));
       if (rest.length !== 1 || rest[0].includes(">"))

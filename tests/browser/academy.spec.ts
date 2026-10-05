@@ -39,9 +39,9 @@ test("mission, shell, quiz, history, persistence, and reset work together", asyn
   await page
     .getByRole("button", { name: "B You see the same path twice" })
     .click();
-  await expect(page.getByText("1/11")).toBeVisible();
+  await expect(page.getByText("1/15")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("1/11")).toBeVisible();
+  await expect(page.getByText("1/15")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Mission accomplished, Emma." }),
   ).toBeVisible();
@@ -60,12 +60,12 @@ test("mission, shell, quiz, history, persistence, and reset work together", asyn
     .getByRole("button", { name: "Reset progress", exact: true })
     .click();
   await page.getByRole("button", { name: "Keep exploring" }).click();
-  await expect(page.getByText("1/11")).toBeVisible();
+  await expect(page.getByText("1/15")).toBeVisible();
   await page
     .getByRole("button", { name: "Reset progress", exact: true })
     .click();
   await page.getByRole("button", { name: "Reset all progress" }).click();
-  await expect(page.getByText("0/11")).toBeVisible();
+  await expect(page.getByText("0/15")).toBeVisible();
   await expect(page.getByText("Step 1 of 4")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -123,7 +123,7 @@ test("corrupt storage recovers cleanly", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Step 1 of 4")).toBeVisible();
 });
-test("all eleven command quizzes give feedback and persist mastery", async ({
+test("all fifteen command quizzes give feedback and persist mastery", async ({
   page,
 }) => {
   await enterAcademy(page);
@@ -140,6 +140,10 @@ test("all eleven command quizzes give feedback and persist mastery", async ({
     "rm",
     "ping",
     "ssh",
+    "paths",
+    "echo",
+    "whoami",
+    "clear",
   ];
   for (const command of commands) {
     await page
@@ -154,9 +158,9 @@ test("all eleven command quizzes give feedback and persist mastery", async ({
       /positive/,
     );
   }
-  await expect(page.getByText("11/11")).toBeVisible();
+  await expect(page.getByText("15/15")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("11/11")).toBeVisible();
+  await expect(page.getByText("15/15")).toBeVisible();
 });
 test("remaining missions complete through the visible terminal", async ({
   page,
@@ -178,6 +182,24 @@ test("remaining missions complete through the visible terminal", async ({
     ],
     ["cd /cyberlab/logs", "ls", "cat access.log"],
   ];
+  const extra = [
+    ["cd /cyberlab/public", "cd ..", "cd logs", "cd ~", "ls ~/school"],
+    [
+      "whoami",
+      "echo Day 1: lab looks safe > ~/missions/field-notes.txt",
+      "echo Backup finished at 09:05 >> ~/missions/field-notes.txt",
+      "cat ~/missions/field-notes.txt",
+      "clear",
+    ],
+    [
+      "cp ~/notes/commands.txt ~/notes/commands.bak",
+      "echo oops > ~/notes/commands.txt",
+      "cat ~/notes/commands.txt",
+      "rm ~/notes/commands.txt",
+      "mv ~/notes/commands.bak ~/notes/commands.txt",
+      "cat ~/notes/commands.txt",
+    ],
+  ];
   for (let i = 0; i < walkthroughs.length; i++) {
     await page.getByLabel("Choose a mission").selectOption(String(i + 1));
     for (const command of walkthroughs[i]) {
@@ -192,6 +214,28 @@ test("remaining missions complete through the visible terminal", async ({
       page.getByRole("heading", { name: "Mission accomplished, Emma." }),
     ).toBeVisible();
   }
+  for (let i = 0; i < extra.length; i++) {
+    await page.getByLabel("Choose a mission").selectOption(String(i + 5));
+    for (const command of extra[i]) {
+      await page
+        .getByRole("textbox", { name: "Terminal command" })
+        .fill(command);
+      await page
+        .getByRole("textbox", { name: "Terminal command" })
+        .press("Enter");
+      // The overwrite step opens a "pause & think" question; answer it.
+      const think = page.getByRole("button", {
+        name: "B They were replaced by the new words",
+      });
+      if ((await think.isVisible()) && (await think.isEnabled()))
+        await think.click();
+    }
+    await expect(
+      page.getByRole("heading", { name: "Mission accomplished, Emma." }),
+    ).toBeVisible();
+  }
+  // Missions 1 and 5 are played in other tests, so 6 of 8 are done here.
+  await expect(page.getByText("6/8")).toBeVisible();
   await page.getByLabel("Choose a mission").selectOption("1");
   await expect(
     page.getByRole("heading", { name: "Mission accomplished, Emma." }),

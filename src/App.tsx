@@ -8,6 +8,7 @@ import {
   Flag,
   GraduationCap,
   Lightbulb,
+  Keyboard,
   Presentation,
   RotateCcw,
   ShieldCheck,
@@ -37,6 +38,9 @@ import { commands } from "./data/commands";
 import type { CommandResult } from "./engine/commandExecutor";
 import { Onboarding } from "./components/Onboarding";
 import { SlidesView } from "./components/SlidesView";
+import { ShortcutsView } from "./components/ShortcutsView";
+import { Rich } from "./components/Rich";
+import { recordShortcut } from "./data/shortcuts";
 import { currentLearner, selectLearner } from "./profile/learnerStore";
 import type { UserProfile } from "./profile/profile";
 
@@ -82,26 +86,32 @@ function AcademyWorkspace({
   const lessons = useMemo(() => createLessons(profile), [profile]);
   const reflections = useMemo(() => createReflections(lessons), [lessons]);
   const [tab, setTab] = useState<"missions" | "learn">("missions");
-  const viewFromHash = () =>
-    location.hash.startsWith("#slides") ? "slides" : "academy";
-  const [view, setView] = useState<"academy" | "slides">(viewFromHash);
+  type View = "academy" | "slides" | "shortcuts";
+  const viewFromHash = (): View =>
+    location.hash.startsWith("#slides")
+      ? "slides"
+      : location.hash === "#shortcuts"
+        ? "shortcuts"
+        : "academy";
+  const [view, setView] = useState<View>(viewFromHash);
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const showView = (next: "academy" | "slides") => {
+  const showView = (next: View) => {
     if (next === view) return;
     history.pushState(
       null,
       "",
-      next === "slides" ? "#slides" : location.pathname + location.search,
+      next === "academy" ? location.pathname + location.search : `#${next}`,
     );
     setView(next);
     window.scrollTo(0, 0);
   };
   const [hint, setHint] = useState(0);
   const [success, setSuccess] = useState<string | null>(null);
+  const [offStep, setOffStep] = useState(false);
   const [last, setLast] = useState<CommandResult | null>(null);
   const [why, setWhy] = useState(false);
   const [reflection, setReflection] = useState<{
@@ -122,8 +132,12 @@ function AcademyWorkspace({
     "Terminal Apprentice",
     "File System Detective",
     "Cyber Analyst",
+    "Command Line Hero",
   ];
-  const level = Math.min(3, Math.floor(xp / 200));
+  // About 1000 XP of missions, quizzes and reflections, spread over five ranks.
+  const perLevel = 250;
+  const top = levels.length - 1;
+  const level = Math.min(top, Math.floor(xp / perLevel));
   const completed = missions.filter((m) =>
     m.steps.every((_, i) => state.awards.includes(`${m.id}:${i}`)),
   ).length;
@@ -140,6 +154,7 @@ function AcademyWorkspace({
   const clearContext = () => {
     setHint(0);
     setSuccess(null);
+    setOffStep(false);
     setLast(null);
     setWhy(false);
     setReflection(null);
@@ -156,19 +171,32 @@ function AcademyWorkspace({
     }));
     clearContext();
   };
-  const run = (line: string) => {
-    const next = advance(state, line, profile);
+  const run = (line: string, record = true) => {
+    const next = advance(state, line, profile, record);
     setState(next.state);
     setLast(next.result);
     setWhy(false);
     if (next.success) {
       setSuccess(next.success);
       setHint(0);
-    }
+      setOffStep(false);
+    } else if (
+      tab === "missions" &&
+      next.result.ok &&
+      session.step < mission.steps.length
+    ) {
+      // It worked, but it isn't what this step asks; don't leave an old
+      // success message on screen that makes it look as if it counted.
+      setSuccess(null);
+      setOffStep(true);
+    } else setOffStep(false);
     const command = next.result.command;
     if (
       next.result.ok &&
       reflections[command] &&
+      // Only ask about overwriting after > replaced words that were there.
+      (command !== "echo" ||
+        (next.result.redirect === ">" && !!next.result.oldContent)) &&
       !state.reflected.includes(command)
     ) {
       let question = reflections[command];
@@ -245,6 +273,15 @@ function AcademyWorkspace({
             <Presentation size={16} />
             <span>Command slides</span>
           </button>
+          <button
+            aria-label="Keyboard tricks"
+            title="Keyboard tricks"
+            aria-pressed={view === "shortcuts"}
+            onClick={() => showView("shortcuts")}
+          >
+            <Keyboard size={16} />
+            <span>Keyboard tricks</span>
+          </button>
         </nav>
         <div className="header-right">
           <span className="safe-pill">
@@ -272,6 +309,8 @@ function AcademyWorkspace({
       </header>
       {view === "slides" ? (
         <SlidesView profile={profile} />
+      ) : view === "shortcuts" ? (
+        <ShortcutsView profile={profile} />
       ) : (
         <main className="app-main">
           <section className="welcome-row">
@@ -294,7 +333,9 @@ function AcademyWorkspace({
                 <strong>{levels[level]}</strong>
                 <div className="rank-progress">
                   <span
-                    style={{ width: `${level === 3 ? 100 : (xp % 200) / 2}%` }}
+                    style={{
+                      width: `${level === top ? 100 : ((xp % perLevel) / perLevel) * 100}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -306,7 +347,10 @@ function AcademyWorkspace({
           <div className="stats-strip">
             <span>
               <Flag size={16} />
-              <strong>{completed}/5</strong> missions completed
+              <strong>
+                {completed}/{missions.length}
+              </strong>{" "}
+              missions completed
             </span>
             <span title="Pass quick checks in Learn commands. Lesson quizzes and missions are tracked separately.">
               <Check size={16} />
@@ -356,6 +400,7 @@ function AcademyWorkspace({
                     hint={hint}
                     setHint={setHint}
                     success={success}
+                    offStep={offStep}
                     onSelect={selectMission}
                     onRestart={() => setModal("restart")}
                   />
@@ -392,6 +437,8 @@ function AcademyWorkspace({
                 key={mission.id}
                 session={session}
                 onRun={run}
+                onClear={() => run("clear", false)}
+                onShortcut={(event) => recordShortcut(profile.username, event)}
               />
               <section
                 className={`change-bar ${last && !last.ok ? "has-error" : ""}`}
@@ -531,7 +578,9 @@ function AcademyWorkspace({
                 {glossary.map(([term, definition]) => (
                   <div key={term}>
                     <dt>{term}</dt>
-                    <dd>{definition}</dd>
+                    <dd>
+                      <Rich text={definition} />
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -550,7 +599,7 @@ function AcademyWorkspace({
             <>
               <p>
                 {modal === "reset"
-                  ? "This clears only your saved missions, lesson answers, XP, and virtual files. Other learners keep their progress. Your name stays, and you begin again with the original CyberLab."
+                  ? "This clears only your saved missions, lesson answers, XP, and virtual files. Other learners keep their progress. Your name and the keyboard tricks you discovered stay, and you begin again with the original CyberLab."
                   : "This restores this mission’s original files and resets its checklist. Your earned XP and learned commands stay. Repeating a step does not earn duplicate XP."}
               </p>
               <div className="modal-actions">

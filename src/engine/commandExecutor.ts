@@ -51,10 +51,6 @@ export function execute(
         "In this lab, > and >> work with echo only. Try: echo hello > note.txt",
       );
     if (!command) return { ...result, ok: true };
-    if (args.some((a) => ["|", "&&", ";"].includes(a)))
-      throw new Error(
-        "Pipes and chained commands are not part of this simulator. Run one command at a time.",
-      );
     const fs = activeFs(shell);
     const nextFs = { ...fs };
     const exact = (n: number) => {
@@ -64,13 +60,45 @@ export function execute(
             (commands.find((c) => c[0] === command)?.[1] || command),
         );
     };
-    const path = (arg: string) => {
+    const home =
+      shell.machine === "server" ? "/home/analyst" : learnerHome(profile);
+    // newFolder: mkdir may name a folder that doesn't exist yet with a trailing /.
+    const path = (arg: string, newFolder = false) => {
       if (!arg) throw new Error("A file or directory name cannot be empty.");
-      return resolvePath(
-        shell.cwd,
-        arg,
-        shell.machine === "server" ? "/home/analyst" : learnerHome(profile),
-      );
+      if (arg === "-")
+        throw new Error(
+          `${command} - isn’t part of this lab. Use a name or a path instead.`,
+        );
+      if (arg.startsWith("-"))
+        throw new Error(
+          `Options like ${arg} are not part of this lab for ${command}. Give a name instead.`,
+        );
+      // Walk the path so .. can't step back out of a missing folder or a file.
+      const tilde = arg === "~" || arg.startsWith("~/");
+      let at = arg.startsWith("/") ? "/" : tilde ? home : shell.cwd;
+      for (const part of (tilde ? arg.slice(1) : arg).split("/")) {
+        if (part === "..") {
+          if (fs[at]?.type !== "directory")
+            throw new Error(
+              `There is no folder at ${at}, so .. can’t step out of it.`,
+            );
+          at = parent(at);
+        } else if (part && part !== ".")
+          at = at === "/" ? "/" + part : at + "/" + part;
+      }
+      const p = resolvePath(shell.cwd, arg, home);
+      // A trailing / means "this is a folder", like in a real shell.
+      if (arg.length > 1 && arg.endsWith("/") && fs[p]?.type !== "directory") {
+        if (fs[p])
+          throw new Error(
+            `${arg} ends with /, which means a folder, but ${p} is a file.`,
+          );
+        if (!newFolder)
+          throw new Error(
+            `${arg} means a folder, but there is no folder at ${p}.`,
+          );
+      }
+      return p;
     };
     const exists = (p: string) => {
       if (!fs[p])
@@ -93,8 +121,8 @@ export function execute(
         [shell.machine === "server" ? "remoteFs" : "fs"]: nextFs,
       };
     };
-    const target = () => {
-      result.target = path(args[0]);
+    const target = (newFolder = false) => {
+      result.target = path(args[0], newFolder);
       return result.target;
     };
     switch (command) {
@@ -159,7 +187,7 @@ export function execute(
       }
       case "mkdir": {
         exact(1);
-        const p = target();
+        const p = target(true);
         writable(p);
         if (fs[p])
           throw new Error(
@@ -348,12 +376,20 @@ export function execute(
         commit();
         result.explanation =
           redirect.mode === ">>"
-            ? `>> added “${text}” as a new line at the end of ${p}. The old lines stayed.`
+            ? old?.content
+              ? `>> added “${text}” as a new line at the end of ${p}. The old lines stayed.`
+              : old
+                ? `>> wrote “${text}” into ${p}. It was empty, so this is its first line.`
+                : `>> created ${p} (it didn’t exist yet) and wrote “${text}” into it.`
             : old
               ? `> replaced everything in ${p} with “${text}”. The old text is gone! Use >> to add instead.`
               : `> created ${p} and wrote “${text}” into it. Nothing was printed on the screen.`;
         break;
       }
+      case "paths":
+        throw new Error(
+          "paths is an idea, not a command. Try cd ~, cd .., or cd /.",
+        );
       default:
         throw new Error(
           `Command “${command}” is not in this lab. Type help to see the supported commands.`,
@@ -380,10 +416,15 @@ export function complete(
   line: string,
   profile: UserProfile,
 ): string[] {
-  const pieces = line.split(/\s+/);
+  // Keep leading spaces so "  ca" still completes the command name.
+  const lead = line.match(/^\s*/)![0];
+  const pieces = line.slice(lead.length).split(/\s+/);
   const last = pieces.pop() || "";
   if (!pieces.length)
-    return commands.map((c) => c[0]).filter((c) => c.startsWith(last));
+    return commands
+      .map((c) => c[0])
+      .filter((c) => c.startsWith(last))
+      .map((c) => lead + c);
   if (line.includes('"') || line.includes("'")) return [];
   const slash = last.lastIndexOf("/");
   const prefix = slash >= 0 ? last.slice(0, slash + 1) : "";
@@ -404,7 +445,10 @@ export function complete(
       const name =
         prefix + basename(p) + (fs[p].type === "directory" ? "/" : "");
       return (
-        pieces.join(" ") + " " + (/\s/.test(name) ? JSON.stringify(name) : name)
+        lead +
+        pieces.join(" ") +
+        " " +
+        (/\s/.test(name) ? JSON.stringify(name) : name)
       );
     });
 }

@@ -9,6 +9,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { type Mission } from "../data/missions";
+import { Rich } from "./Rich";
 export function MissionPanel({
   index,
   missions,
@@ -17,6 +18,7 @@ export function MissionPanel({
   hint,
   setHint,
   success,
+  offStep,
   onSelect,
   onRestart,
 }: {
@@ -27,6 +29,7 @@ export function MissionPanel({
   hint: number;
   setHint: (n: number) => void;
   success: string | null;
+  offStep: boolean;
   onSelect: (n: number) => void;
   onRestart: () => void;
 }) {
@@ -37,7 +40,10 @@ export function MissionPanel({
     <>
       <div className="section-kicker">
         <Flag size={16} /> YOUR MISSION{" "}
-        <span>{String(index + 1).padStart(2, "0")} / 05</span>
+        <span>
+          {String(index + 1).padStart(2, "0")} /{" "}
+          {String(missions.length).padStart(2, "0")}
+        </span>
       </div>
       <div className="mission-select">
         <select
@@ -54,7 +60,9 @@ export function MissionPanel({
         <ChevronDown size={17} />
       </div>
       <h2 className="mission-title">{mission.title}</h2>
-      <p className="mission-description">{mission.subtitle}</p>
+      <p className="mission-description">
+        <Rich text={mission.subtitle} />
+      </p>
       <div className="skills">
         {mission.skills.map((s) => (
           <code key={s}>{s}</code>
@@ -83,12 +91,25 @@ export function MissionPanel({
             </span>
             <div>
               <strong>{s.title}</strong>
-              {i === step && <p>{s.objective}</p>}
+              {i === step && (
+                <p>
+                  <Rich text={s.objective} />
+                </p>
+              )}
             </div>
             {i < step && <span className="step-xp">✓</span>}
           </li>
         ))}
       </ol>
+      {offStep && task && (
+        <div className="off-step-box" role="status">
+          <Lightbulb size={17} />
+          <p>
+            That command worked, but it isn’t what this step asks. Read the
+            objective above, or ask for a nudge.
+          </p>
+        </div>
+      )}
       {success && (
         <div className="success-box" role="status">
           <Check size={19} />
@@ -108,9 +129,15 @@ export function MissionPanel({
                 ? "Show a command hint"
                 : "Both hints revealed"}
           </button>
-          {hint > 0 && <p className="hint-text">{task.hint}</p>}
+          {hint > 0 && (
+            <p className="hint-text">
+              <Rich text={task.hint} />
+            </p>
+          )}
           {hint > 1 && (
-            <p className="hint-text command-hint">{task.commandHint}</p>
+            <p className="hint-text command-hint">
+              <Rich text={task.commandHint} />
+            </p>
           )}
         </div>
       ) : (

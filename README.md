@@ -2,7 +2,7 @@
 
 Live app: https://yongjinjiang.github.io/cyber-security-middle-school/
 
-A browser-only Linux learning game for middle-school students and teachers. Learn what commands mean, notice their effects in a live file tree, and solve five fictional CyberLab missions.
+A browser-only Linux learning game for middle-school students and teachers. Learn what commands mean, notice their effects in a live file tree, solve eight fictional CyberLab missions, flip through illustrated command slides, and practise keyboard tricks.
 
 ## Run locally
 
@@ -33,6 +33,7 @@ Storage is entirely device-local:
 - `cyberlab.profile.current`: active learner profile.
 - `cyberlab.profiles`: local learner directory.
 - `cyberlab.student.<username>.state`: one atomic save containing that learner’s progress, files, history, and profile metadata.
+- `cyberlab.student.<username>.shortcuts`: which keyboard tricks that learner has discovered.
 
 Reset progress affects only the active learner and keeps their name. Switching clears temporary terminal input and quiz feedback before restoring the selected learner’s save. If localStorage is blocked/full, separate workspaces remain usable in the current tab, with a saving-unavailable notice; they will not survive closing/reloading the tab.
 
@@ -42,13 +43,14 @@ No emails, last-name fields, passwords, ages, accounts, analytics, or learner-da
 
 ## Learning features
 
-- Eleven lessons covering command meanings, examples, changes, common mistakes, and quizzes with immediate explanatory feedback.
-- Five missions: **Find the hidden clue**, **Organize evidence**, **Recover the configuration**, **Investigate the logs**, and **Network basics**.
+- Fifteen lessons (pwd, ls, cd, paths with `/ ~ ..`, mkdir, touch, cat, echo with `>`/`>>`, cp, mv, rm, whoami, ping, ssh, clear/help) covering command meanings, examples, changes, common mistakes, and quizzes with immediate explanatory feedback.
+- Eight missions: **Find the hidden clue**, **Organize evidence**, **Recover the configuration**, **Investigate the logs**, **Network basics**, **Path explorer** (`..`, relative paths, `~`), **Field notes** (`whoami`, `echo >`, `echo >>`, `clear`), and **Undo an overwrite** (back up, survive a `>` accident, restore).
 - Post-command reasoning checks, progressive hints, a “Why?” explanation, and a live file tree that highlights your location and changed items.
 - XP: 20 per unique mission step, 15 per command lesson quiz, 10 per command reflection. Replays never duplicate XP. Four ranks are reached at 0, 200, 400, and 600 XP.
 - Mission selection preserves each mission’s independent workspace. Switching missions does not carry over its files. Restart restores only that mission’s files/checklist; earned XP stays.
 - Each learner’s progress, quiz mastery, command history, and virtual filesystems persist separately in localStorage on the current browser/origin. Clearing browser data removes them. Nothing syncs between devices. Reset progress has an explicit confirmation.
-- Command history with ↑/↓, Tab completion for commands and paths, and a field guide with a glossary.
+- Terminal shortcuts in every terminal: ↑/↓ history, Tab completion (fills the shared part and lists choices when several names match), `!!` to repeat the last command, Ctrl+C to cancel a line, Ctrl+L to clear, Ctrl+A/Ctrl+E to jump to the start/end, and Ctrl+U to erase before the cursor. A field guide has a glossary.
+- **Keyboard tricks** (header → _Keyboard tricks_, or `#shortcuts`): eight challenge cards that tick themselves off when the learner uses each trick in a practice terminal. Progress is saved per learner.
 - **Command slides** (header → _Command slides_, or open `#slides/cd`): one slide per command. The left side has a short history and memory tips. On the right, a sandbox terminal with one-click demo commands and a **before → after building**: `/` is the front door, top-level folders are floors, then rooms, cabinets and drawers; files are papers; `~` jumps to your own room. File changes glow or are crossed out. Commands that change no files, like `pwd`, `cat`, `ping` and `echo`, get a matching picture instead. Each slide starts from a fresh demo lab and never changes missions, XP or saved files. Use ←/→ to flip slides. Slides are plain HTML files in `src/slides/` (see its README).
 
 ## Supported commands
@@ -87,12 +89,13 @@ src/
     commandExecutor.ts  # Pure command execution and tab completion
   data/
     commands.ts         # Help/cheat-sheet definitions
-    lessons.ts          # Eleven lessons, quizzes, reflections, glossary
+    lessons.ts          # Fifteen lessons, quizzes, reflections, glossary
     missions.ts         # Mission steps and effect-based completion predicates
   profile/              # UserProfile, normalization, save keys, learner selection, migration
   hooks/useAcademy.ts   # Validated per-learner state, awards, mission transitions
   components/           # Terminal, FileTree, Quiz, LessonPanel, MissionPanel,
-                        # SlidesView, BuildingView (before/after building diagram)
+                        # SlidesView, BuildingView (before/after building diagram),
+                        # ShortcutsView (keyboard tricks)
   slides/               # One HTML file per command slide + loader
   App.tsx               # Workspace, navigation, dialogs, feedback
   styles.css            # Responsive design and reduced-motion support
@@ -109,7 +112,7 @@ npm run test:e2e
 npm run build
 ```
 
-Unit tests cover path handling, filesystem operations, safe simulation boundaries, error cases, mission completion, replay awards, and serialization. Browser tests cover actual command entry, mission/quiz feedback, arrow history, Tab completion, refresh persistence, reset dialogs, network simulation, corrupt storage recovery, responsive widths, first-name onboarding, profile isolation, save collisions, legacy migration, offline use, and blocked storage. Playwright starts a local Vite server automatically if needed.
+Unit tests cover path handling, filesystem operations, safe simulation boundaries, error cases, mission completion (all eight missions), every lesson example running in a fresh lab, every slide demo, echo redirection, `!!` expansion, replay awards, and serialization. Browser tests cover actual command entry, all eight missions and fifteen quizzes, the command slides, every keyboard trick, mission/quiz feedback, arrow history, Tab completion, refresh persistence, reset dialogs, network simulation, corrupt storage recovery, responsive widths, first-name onboarding, profile isolation, save collisions, legacy migration, offline use, and blocked storage. Playwright starts a local Vite server automatically if needed.
 
 ## Deploy to GitHub Pages
 

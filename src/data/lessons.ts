@@ -72,7 +72,7 @@ export function createLessons(profile: UserProfile): Lesson[] {
       concept:
         "cd changes the folder you are working in. A relative path starts from where you are. An absolute path starts at the root, /.",
       syntax: "cd [directory]",
-      examples: ["cd school", "cd /cyberlab/public"],
+      examples: ["cd ~", "cd school", "cd /cyberlab/public"],
       change:
         "Your working directory and prompt change. The files stay where they were.",
       mistake:
@@ -89,13 +89,32 @@ export function createLessons(profile: UserProfile): Lesson[] {
       },
     },
     {
+      command: "paths",
+      meaning: "/ root · ~ home · .. parent",
+      title: "Shortcuts for giving directions.",
+      concept:
+        "Picture the computer as a building. `/` is the front door, the folders right inside it are floors, then rooms, cabinets and drawers; files are papers. A path that starts with `/` gives directions from the front door. Any other path starts from where you are standing.",
+      syntax: "cd ~  ·  cd ..  ·  cd /  ·  cd ../logs",
+      examples: ["cd /cyberlab/public", "cd ../logs", "cd ~/notes", "cd .."],
+      change:
+        "Only your location changes. `~` means your own room, `..` means one door back out, and `.` means right here.",
+      mistake:
+        "`cd ../logs` is not the same as `cd /logs`. The first starts from where you are; the second starts at the front door.",
+      quiz: {
+        prompt: "You are in /cyberlab/public. Where does cd ../logs take you?",
+        options: ["/cyberlab/public/logs", "/cyberlab/logs", "/logs"],
+        answer: 1,
+        why: ".. steps back out to /cyberlab, and then logs walks into the logs room.",
+      },
+    },
+    {
       command: "mkdir",
       meaning: "make directory",
       title: "Give your files a home.",
       concept:
         "mkdir creates a new folder. You can use folders to group school notes, evidence, or projects so that they are easier to find.",
       syntax: "mkdir directory",
-      examples: ["mkdir practice", "mkdir /tmp/evidence"],
+      examples: ["cd ~", "mkdir practice", "mkdir /tmp/evidence"],
       change:
         "A new directory appears in the file tree. Your location stays the same.",
       mistake:
@@ -114,7 +133,7 @@ export function createLessons(profile: UserProfile): Lesson[] {
       concept:
         "In this lab, touch creates an empty file if it does not exist. On real Linux it also updates timestamps, like marking when a file was last touched.",
       syntax: "touch filename",
-      examples: ["touch ideas.txt", "touch /tmp/checklist.txt"],
+      examples: ["cd ~", "touch ideas.txt", "touch /tmp/checklist.txt"],
       change: "A new empty file appears. Existing file contents are preserved.",
       mistake: "touch does not put words in a file or erase an existing file.",
       quiz: {
@@ -148,6 +167,32 @@ export function createLessons(profile: UserProfile): Lesson[] {
       },
     },
     {
+      command: "echo",
+      meaning: "repeat, like an echo",
+      title: "Say it, or write it down.",
+      concept:
+        "`echo` repeats your words on the screen. Add an arrow and the words land in a file instead: `>` replaces everything in the file, and `>>` adds a new line at the end.",
+      syntax: "echo text [> file | >> file]",
+      examples: [
+        "echo Hello!",
+        "cd ~",
+        "echo hello > note.txt",
+        "echo more >> note.txt",
+        "cat note.txt",
+      ],
+      change:
+        "Plain `echo` changes nothing. With `>` or `>>`, the file is created if needed and its text changes.",
+      mistake:
+        "`>` wipes the file before writing, so the old words are gone. Use `>>` when you want to keep them.",
+      quiz: {
+        prompt:
+          "note.txt contains the word hello. You run echo bye > note.txt. What does cat note.txt show?",
+        options: ["hello and bye", "bye", "hello"],
+        answer: 1,
+        why: "One arrow replaces the old text. Two arrows (>>) would have kept hello and added bye.",
+      },
+    },
+    {
       command: "cp",
       meaning: "copy",
       title: "Make a second copy.",
@@ -155,7 +200,8 @@ export function createLessons(profile: UserProfile): Lesson[] {
         "cp duplicates a file. This is useful when you want a backup or a working copy while keeping the original evidence intact.",
       syntax: "cp source destination",
       examples: [
-        "cp report.txt backup.txt",
+        "cd ~",
+        "cp /cyberlab/public/report.txt backup.txt",
         "cp /cyberlab/public/report.txt /tmp",
       ],
       change:
@@ -180,7 +226,12 @@ export function createLessons(profile: UserProfile): Lesson[] {
       concept:
         "mv changes a file’s location or name. Renaming is a kind of move: the item gets a new path without leaving a copy behind.",
       syntax: "mv source destination",
-      examples: ["mv draft.txt final.txt", "mv final.txt school/"],
+      examples: [
+        "cd ~",
+        "touch draft.txt",
+        "mv draft.txt final.txt",
+        "mv final.txt school/",
+      ],
       change:
         "The old path disappears and the new path appears. Content stays the same.",
       mistake: "Unlike cp, mv does not leave the original at the old path.",
@@ -198,7 +249,7 @@ export function createLessons(profile: UserProfile): Lesson[] {
       concept:
         "rm removes a file. In this lab, you can restart a mission to restore its files. On a real system, rm usually does not send a file to the trash.",
       syntax: "rm filename",
-      examples: ["rm scratch.txt", "rm /tmp/old-copy.txt"],
+      examples: ["cd ~", "touch scratch.txt", "rm scratch.txt"],
       change: "The file disappears from the virtual filesystem.",
       mistake:
         "Read the path carefully. This lab supports individual files only, not recursive directory deletion.",
@@ -262,6 +313,60 @@ export function createLessons(profile: UserProfile): Lesson[] {
         why: "The session is now on the remote computer. exit brings you back to your local session.",
       },
     },
+    {
+      command: "whoami",
+      meaning: "who am I?",
+      title: "Check your name badge.",
+      concept:
+        "Computers are shared by many accounts, and each one is allowed to do different things. whoami prints the account you are using right now.",
+      syntax: "whoami",
+      examples: [
+        "whoami",
+        "ssh analyst@server.cyberlab.local",
+        "whoami",
+        "exit",
+      ],
+      change: "Nothing changes. The terminal prints your username.",
+      mistake:
+        "After `ssh` you are a different user on a different computer, so remember to `exit`. Security analysts check `whoami` before doing anything important.",
+      quiz: {
+        prompt:
+          "You connect with ssh analyst@server.cyberlab.local. What does whoami print?",
+        // Keep the three answers different even for a learner named Analyst.
+        options: [
+          ["analyst", "root"].includes(profile.username)
+            ? "student"
+            : profile.username,
+          "analyst",
+          "root",
+        ],
+        answer: 1,
+        why: "On the server you are signed in as the analyst account, so that is your name badge there.",
+      },
+    },
+    {
+      command: "clear",
+      meaning: "clean the screen",
+      title: "A clean screen, the same building.",
+      concept:
+        "`clear` wipes the terminal screen like a whiteboard, and Ctrl+L does the same. `help` shows the menu of commands this lab understands. On a real computer you can also type `man ls` to read the manual page for ls (man isn’t part of this lab).",
+      syntax: "clear  ·  help",
+      examples: ["help", "clear"],
+      change:
+        "Only the screen changes. Your files, your location, and your progress all stay the same.",
+      mistake:
+        "`clear` does not undo anything. Commands you already ran still happened.",
+      quiz: {
+        prompt: "You run clear. What happened to your files?",
+        options: [
+          "They were deleted",
+          "Nothing. Only the screen was wiped",
+          "They moved to /tmp",
+        ],
+        answer: 1,
+        why: "clear only tidies the display. Use ls to check that everything is still there.",
+      },
+    },
   ];
 }
 export const glossary = [
@@ -270,10 +375,22 @@ export const glossary = [
   ["Path", "An address that tells you where a file or directory is."],
   [
     "Working directory",
-    "The folder your terminal is currently working in. pwd shows it.",
+    "The folder your terminal is currently working in. `pwd` shows it.",
   ],
-  ["Parent directory", "The folder one level above. Use .. to refer to it."],
-  ["Root directory", "The top of a filesystem, written as /."],
+  ["Parent directory", "The folder one level above. Use `..` to refer to it."],
+  [
+    "Root directory",
+    "The top of a filesystem, written as `/`. Think of it as the building’s front door.",
+  ],
+  [
+    "Home directory",
+    "Your own folder, like your own room in the building. `~` is its shortcut.",
+  ],
+  [
+    "Redirection",
+    "Sending a command’s words into a file: `>` replaces the file’s text, `>>` adds to the end.",
+  ],
+  ["Username", "The account name you are using. `whoami` prints it."],
   [
     "Absolute path",
     "A complete address starting with /, such as /cyberlab/logs.",
@@ -309,8 +426,10 @@ export const glossary = [
   ],
 ];
 export function createReflections(lessons: Lesson[]): Record<string, Question> {
+  const quiz = (command: string) =>
+    lessons.find((l) => l.command === command)!.quiz;
   return {
-    cd: lessons[2].quiz,
+    cd: quiz("cd"),
     mkdir: {
       prompt: "You just made a directory. Did creating it move you inside?",
       options: [
@@ -320,9 +439,39 @@ export function createReflections(lessons: Lesson[]): Record<string, Question> {
       answer: 1,
       why: "mkdir creates a folder; cd changes your location. Check the highlighted directory in the tree.",
     },
-    cp: lessons[6].quiz,
-    mv: lessons[7].quiz,
-    rm: lessons[8].quiz,
-    ssh: lessons[10].quiz,
+    cp: quiz("cp"),
+    mv: quiz("mv"),
+    rm: {
+      prompt: "You just ran rm. Where did the file go?",
+      options: [
+        "Into a trash can, ready to restore",
+        "It is gone. rm skips the trash",
+        "It moved to /tmp",
+      ],
+      answer: 1,
+      why: "rm removes the file for good. That’s why careful analysts check the name, and keep backups.",
+    },
+    ssh: {
+      prompt:
+        "Your prompt just changed to analyst@server. Which computer will ls look at now?",
+      options: [
+        "Your own CyberLab computer",
+        "The server you connected to",
+        "Both at once",
+      ],
+      answer: 1,
+      why: "After ssh, every command runs on the other computer until you type exit.",
+    },
+    echo: {
+      prompt:
+        "You just used > to write into a file. What happened to the words that were in it before?",
+      options: [
+        "They are still there, above the new words",
+        "They were replaced by the new words",
+        "They moved to a backup file",
+      ],
+      answer: 1,
+      why: "One arrow (>) wipes the paper first. Two arrows (>>) add to the end instead.",
+    },
   };
 }

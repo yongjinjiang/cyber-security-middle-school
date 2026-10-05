@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createShell, type ShellState } from "../engine/filesystem";
 import { execute, type CommandResult } from "../engine/commandExecutor";
 import { createMissions } from "../data/missions";
+import { createLessons } from "../data/lessons";
 import {
   learnerHome,
   nameIdentity,
@@ -80,7 +81,7 @@ export function loadAcademy(profile: UserProfile): AcademyState {
       !missions[raw.activeMission] ||
       !Number.isInteger(raw.lesson) ||
       raw.lesson < 0 ||
-      raw.lesson > 10 ||
+      raw.lesson >= createLessons(profile).length ||
       !["awards", "mastered", "reflected"].every(
         (k) =>
           Array.isArray(raw[k as "awards" | "mastered" | "reflected"]) &&
@@ -150,6 +151,8 @@ export function advance(
   state: AcademyState,
   line: string,
   profile: UserProfile,
+  /** false for key shortcuts like Ctrl+L, which real shells keep out of history. */
+  record = true,
 ): { state: AcademyState; result: CommandResult; success: string | null } {
   const mission = createMissions(profile)[state.activeMission];
   const session = state.sessions[mission.id];
@@ -171,7 +174,7 @@ export function advance(
             ok: result.ok,
           },
         ].slice(-100),
-    history: [...session.history, line].slice(-100),
+    history: record ? [...session.history, line].slice(-100) : session.history,
   };
   return {
     state: {

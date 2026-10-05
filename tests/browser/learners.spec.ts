@@ -52,12 +52,12 @@ test("onboarding, Emma → Alex → Emma, refresh and reset keep learners isolat
   await page
     .getByRole("button", { name: "B You see the same path twice" })
     .click();
-  await expect(page.getByText("1/11")).toBeVisible();
+  await expect(page.getByText("1/15")).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Ready to explore, Emma?" }),
   ).toBeVisible();
-  await expect(page.getByText("1/11")).toBeVisible();
+  await expect(page.getByText("1/15")).toBeVisible();
   await expect(page.locator(".tree")).toContainText("emma-note.txt");
   await expect(page.getByText("Step 2 of 4")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/sonya/i);
@@ -66,7 +66,7 @@ test("onboarding, Emma → Alex → Emma, refresh and reset keep learners isolat
     "alex@cyberlab:~$",
   );
   await expect(page.locator(".path-bar")).toContainText("/home/alex");
-  await expect(page.getByText("0/11")).toBeVisible();
+  await expect(page.getByText("0/15")).toBeVisible();
   await expect(page.getByText("Step 1 of 4")).toBeVisible();
   await expect(page.locator(".tree")).not.toContainText("emma-note.txt");
   await expect(page.locator(".terminal-log")).toBeEmpty();
@@ -79,7 +79,7 @@ test("onboarding, Emma → Alex → Emma, refresh and reset keep learners isolat
   );
   await expect(page.locator(".tree")).toContainText("emma-note.txt");
   await expect(page.locator(".tree")).not.toContainText("alex-note.txt");
-  await expect(page.getByText("1/11")).toBeVisible();
+  await expect(page.getByText("1/15")).toBeVisible();
   await expect(page.getByText("Step 2 of 4")).toBeVisible();
   await switchTo(page, "Alex");
   await expect(page.locator(".tree")).toContainText("alex-server.txt");
@@ -92,7 +92,7 @@ test("onboarding, Emma → Alex → Emma, refresh and reset keep learners isolat
   );
   await switchTo(page, "Emma");
   await expect(page.locator(".tree")).toContainText("emma-note.txt");
-  await expect(page.getByText("1/11")).toBeVisible();
+  await expect(page.getByText("1/15")).toBeVisible();
   await page.getByRole("button", { name: "Switch learner" }).click();
   await page.getByRole("button", { name: "Back to my workspace" }).click();
   await expect(page.getByText("Step 2 of 4")).toBeVisible();

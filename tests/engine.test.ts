@@ -15,6 +15,8 @@ import {
   type AcademyState,
 } from "../src/hooks/useAcademy";
 import { createMissions } from "../src/data/missions";
+import { createLessons } from "../src/data/lessons";
+import { expandBang } from "../src/components/Terminal";
 
 import type { ShellState } from "../src/engine/filesystem";
 const profile = { displayName: "Emma", username: "emma" };
@@ -210,7 +212,60 @@ const walkthroughs = [
     "cat status.txt",
     "exit",
   ],
+  ["cd /cyberlab/public", "cd ..", "cd logs", "cd ~", "ls ~/school"],
+  [
+    "whoami",
+    "echo Day 1: lab looks safe > ~/missions/field-notes.txt",
+    "echo Backup finished at 09:05 >> ~/missions/field-notes.txt",
+    "cat ~/missions/field-notes.txt",
+    "clear",
+  ],
+  [
+    "cp ~/notes/commands.txt ~/notes/commands.bak",
+    "echo oops > ~/notes/commands.txt",
+    "cat ~/notes/commands.txt",
+    "rm ~/notes/commands.txt",
+    "mv ~/notes/commands.bak ~/notes/commands.txt",
+    "cat ~/notes/commands.txt",
+  ],
 ];
+describe("missions and lessons stay in step with the commands", () => {
+  it("has a walkthrough for every mission", () => {
+    expect(walkthroughs.length).toBe(missions.length);
+  });
+  it("covers every command from the slides in Learn commands", () => {
+    const taught = createLessons(profile).map((l) => l.command);
+    for (const command of [
+      "pwd",
+      "ls",
+      "cd",
+      "paths",
+      "mkdir",
+      "touch",
+      "cat",
+      "echo",
+      "cp",
+      "mv",
+      "rm",
+      "whoami",
+      "ping",
+      "ssh",
+      "clear",
+    ])
+      expect(taught).toContain(command);
+  });
+  it("runs every lesson example in a fresh lab", () => {
+    for (const lesson of createLessons(profile)) {
+      let shell = createShell();
+      for (const example of lesson.examples) {
+        const line = example.split(" → ")[0];
+        const r = execute(shell, line);
+        expect(r.ok, `${lesson.command}: ${line} → ${r.output}`).toBe(true);
+        shell = r.shell;
+      }
+    }
+  });
+});
 describe("mission progression and XP", () => {
   it.each(walkthroughs.map((commands, index) => ({ commands, index })))(
     "completes mission $index based on effects",
@@ -254,5 +309,125 @@ describe("mission progression and XP", () => {
     expect(restored).toEqual(s);
     expect(restored.sessions.clue.shell.cwd).toBe("/cyberlab/public");
     expect(restored.sessions.clue.step).toBe(4);
+  });
+});
+describe("terminal shortcuts", () => {
+  it("expands !! to the previous command, like bash", () => {
+    expect(expandBang("!!", "pwd")).toBe("pwd");
+    expect(expandBang("echo !! again", "hi")).toBe("echo hi again");
+    expect(expandBang("echo '!!'", "pwd")).toBe("echo '!!'");
+    expect(expandBang("echo Hello building!", "pwd")).toBe(
+      "echo Hello building!",
+    );
+    expect(expandBang("!!", undefined)).toBeNull();
+  });
+});
+describe("QA regressions", () => {
+  const fails = (line: string) => {
+    const r = execute(createShell(), line);
+    expect(r.ok, `${line} → ${r.output}`).toBe(false);
+    return r.output;
+  };
+  it("a trailing / means a folder, like a real shell", () => {
+    expect(fails("echo hi > newdir/")).toContain("no folder");
+    expect(fails("touch t/")).toContain("no folder");
+    expect(fails("cat notes/commands.txt/")).toContain("is a file");
+    expect(fails("rm notes/commands.txt/")).toContain("is a file");
+    expect(fails("cp notes/commands.txt nodirx/")).toContain("no folder");
+    const s = execute(createShell(), "mkdir games/").shell;
+    expect(s.fs["/home/emma/games"]).toEqual({ type: "directory" });
+    expect(execute(createShell(), "mv notes/commands.txt school/").ok).toBe(
+      true,
+    );
+  });
+  it(".. can't step out of a missing folder or a file", () => {
+    fails("cd missing/..");
+    fails("cd notes/commands.txt/..");
+    fails("cat missing/../notes/commands.txt");
+    expect(execute(createShell(), "cd notes/../school").ok).toBe(true);
+  });
+  it("rejects 2>, unquoted pipes and chains, but prints quoted symbols", () => {
+    fails("echo hi 2> err.txt");
+    fails("echo hi;ls");
+    fails("echo a|b");
+    fails("echo a && ls");
+    expect(execute(createShell(), 'echo a "|" b ";"').output).toBe("a | b ;");
+  });
+  it("treats option-like names as unsupported options", () => {
+    fails("mkdir -p a/b");
+    fails("touch -a");
+    expect(fails("cd -")).toContain("isn’t part of this lab");
+  });
+  it("explains that paths is an idea, not a command", () => {
+    expect(fails("paths")).toContain("idea, not a command");
+  });
+  it("explains >> onto a new file and an empty file", () => {
+    expect(
+      execute(createShell(), "echo hi >> brand.txt").explanation,
+    ).toContain("didn’t exist yet");
+    const s = execute(createShell(), "touch e.txt").shell;
+    expect(execute(s, "echo hi >> e.txt").explanation).toContain(
+      "It was empty",
+    );
+  });
+  it("completes after leading spaces", () => {
+    expect(complete(createShell(), "  ca")).toEqual(["  cat"]);
+  });
+  it("whoami quiz answers stay distinct for a learner called Analyst", () => {
+    for (const username of ["analyst", "root", "emma"]) {
+      const options = createLessons({ displayName: username, username }).find(
+        (l) => l.command === "whoami",
+      )!.quiz.options;
+      expect(new Set(options).size).toBe(3);
+    }
+  });
+  it("mission hints show commands as code chips with nothing extra to copy", () => {
+    for (const mission of missions)
+      for (const step of mission.steps) {
+        const chips = step.commandHint.match(/`[^`]+`/g) ?? [];
+        expect(chips.length, step.commandHint).toBeGreaterThan(0);
+        for (const chip of chips) expect(chip).not.toMatch(/[^.]\.`$/);
+      }
+  });
+  it("Ctrl+L style clears don't enter history", () => {
+    let s = advance(freshState(), "pwd").state;
+    s = advanceFor(s, "clear", profile, false).state;
+    expect(s.sessions.clue.history).toEqual(["pwd"]);
+    expect(s.sessions.clue.lines).toEqual([]);
+  });
+  it("restoring the backup with cp also completes the rescue mission", () => {
+    const index = missions.findIndex((m) => m.id === "rescue");
+    let s = freshState();
+    s = {
+      ...s,
+      activeMission: index,
+      sessions: { ...s.sessions, rescue: newSession() },
+    };
+    for (const line of [
+      "cp ~/notes/commands.txt ~/notes/commands.bak",
+      "echo oops > ~/notes/commands.txt",
+      "cat ~/notes/commands.txt",
+      "rm ~/notes/commands.txt",
+      "cp ~/notes/commands.bak ~/notes/commands.txt",
+      "cat ~/notes/commands.txt",
+    ])
+      s = advance(s, line).state;
+    expect(s.sessions.rescue.step).toBe(6);
+  });
+  it("Field notes step 3 needs the first line to survive", () => {
+    const index = missions.findIndex((m) => m.id === "notes");
+    let s = freshState();
+    s = {
+      ...s,
+      activeMission: index,
+      sessions: { ...s.sessions, notes: newSession() },
+    };
+    for (const line of [
+      "whoami",
+      "echo one > ~/missions/field-notes.txt",
+      "echo two > ~/missions/field-notes.txt",
+    ])
+      s = advance(s, line).state;
+    expect(s.sessions.notes.step).toBe(2);
   });
 });

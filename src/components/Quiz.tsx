@@ -29,7 +29,7 @@ export function Quiz({
       <div className="answers">
         {question.options.map((option, i) => (
           <button
-            key={option}
+            key={i}
             disabled={solved}
             className={`answer ${selected === i ? (i === question.answer ? "correct" : "incorrect") : ""} ${solved && i === question.answer ? "correct" : ""}`}
             onClick={() => {

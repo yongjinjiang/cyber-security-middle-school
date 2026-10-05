@@ -74,7 +74,7 @@ test("command slides show history, a sandbox REPL, and before/after buildings", 
 
   // The slide sandbox never touches mission progress.
   await page.getByRole("button", { name: "Academy" }).click();
-  await expect(page.getByText("0/5")).toBeVisible();
+  await expect(page.getByText("0/8")).toBeVisible();
   await expect(page.locator(".terminal-log")).not.toContainText("ping");
 
   await page.setViewportSize({ width: 390, height: 844 });

@@ -969,18 +969,27 @@
   box-shadow: 0 2px 6px #2b1f6a1a;
 }
 
+/* Header: on tablets drop the less important labels first, keep the page names. */
 @media (max-width: 1050px) {
-  .view-switch button span {
+  .app-header .safe-pill,
+  .guide-button span,
+  .learner-control span:not(.avatar) {
     display: none;
+  }
+  .slide-stage > * {
+    min-width: 0;
   }
   .slides-page {
     padding: 18px 24px 26px;
   }
   .slide-stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 760px) {
+  .view-switch button span {
+    display: none;
+  }
   .slides-page {
     padding: 14px 16px 24px;
   }
