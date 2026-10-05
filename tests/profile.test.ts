@@ -165,3 +165,47 @@ describe("saves from older versions", () => {
     });
   });
 });
+
+it("migrates remote and local text once while preserving progress and existing blank lines", () => {
+  const profile = selectLearner("MigrationCheck").profile;
+  const state = advance(freshState(profile), "pwd", profile).state;
+  state.mastered = ["pwd"];
+  state.reflected = ["cd"];
+  state.lesson = 2;
+  const session = state.sessions.clue;
+  session.shell.fs["/tmp/old.txt"] = { type: "file", content: "old" };
+  session.shell.fs["/tmp/blank.txt"] = { type: "file", content: "\n\n" };
+  session.shell.remoteFs["/home/analyst/status.txt"] = {
+    type: "file",
+    content: "healthy",
+  };
+  const save = (value: typeof state) =>
+    writeDevice(
+      learnerStateKey(profile.username),
+      JSON.stringify({ profile, state: value }),
+    );
+  save(state);
+  const migrated = loadAcademy(profile);
+  const expected = structuredClone(state);
+  expected.sessions.clue.shell.fs["/tmp/old.txt"] = {
+    type: "file",
+    content: "old\n",
+  };
+  expected.sessions.clue.shell.remoteFs["/home/analyst/status.txt"] = {
+    type: "file",
+    content: "healthy\n",
+  };
+  expect(migrated).toEqual(expected);
+  save(migrated);
+  expect(loadAcademy(profile)).toEqual(migrated);
+  const appended = execute(
+    migrated.sessions.clue.shell,
+    "echo next >> /tmp/old.txt",
+    profile,
+  );
+  expect(appended.ok).toBe(true);
+  expect(appended.shell.fs["/tmp/old.txt"]).toEqual({
+    type: "file",
+    content: "old\nnext\n",
+  });
+});
