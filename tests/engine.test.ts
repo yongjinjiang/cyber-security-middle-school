@@ -432,11 +432,14 @@ describe("QA regressions", () => {
   });
 });
 
-
 describe("echo newline regressions", () => {
   it("preserves blank lines and appends to unterminated text without adding a separator", () => {
     let s = createShell();
-    for (const line of ["echo > note.txt", "echo >> note.txt", "echo hello >> note.txt"])
+    for (const line of [
+      "echo > note.txt",
+      "echo >> note.txt",
+      "echo hello >> note.txt",
+    ])
       s = execute(s, line).shell;
     expect(execute(s, "cat note.txt").output).toBe("\n\nhello\n");
     s.fs["/home/emma/note.txt"] = { type: "file", content: "old" };
@@ -458,5 +461,19 @@ describe("echo newline regressions", () => {
       s = advance(s, "echo hello >> ~/missions/field-notes.txt").state;
       expect(s.sessions.notes.step).toBe(removeFirst ? 2 : 3);
     }
+  });
+});
+describe("files end with a newline, like real text files", () => {
+  it("appends to a ready-made file on a new line", () => {
+    const s = execute(
+      createShell(),
+      "echo my note >> notes/commands.txt",
+    ).shell;
+    const lines = execute(s, "cat notes/commands.txt").output.split("\n");
+    expect(lines.slice(-3)).toEqual([
+      "Try help for your command guide.",
+      "my note",
+      "",
+    ]);
   });
 });

@@ -113,8 +113,9 @@ test("keyboard tricks page detects each shortcut and saves per learner", async (
   expect(errors).toEqual([]);
 });
 
-
-test("slide shortcuts preserve history and persist discoveries across views", async ({ page }) => {
+test("slide shortcuts preserve history and persist discoveries across views", async ({
+  page,
+}) => {
   await page.goto("/#slides/pwd");
   await page.getByRole("textbox", { name: "First name" }).fill("Mia");
   await page.getByRole("button", { name: "Start Learning" }).click();
@@ -133,7 +134,9 @@ test("slide shortcuts preserve history and persist discoveries across views", as
   await input.fill("cat notes/com");
   await input.press("Tab");
   await expect(input).toHaveValue("cat notes/commands.txt");
-  await page.getByRole("button", { name: "Keyboard tricks", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Keyboard tricks", exact: true })
+    .click();
   await expect(page.locator(".tricks-score strong")).toHaveText("4/8");
   await page.reload();
   await expect(page.locator(".tricks-score strong")).toHaveText("4/8");

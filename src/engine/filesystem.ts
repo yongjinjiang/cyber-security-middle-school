@@ -70,8 +70,9 @@ export function createShell(profile: UserProfile): ShellState {
     "/cyberlab/logs/access.log":
       "09:00 analyst signed in with permission\n09:05 backup completed\n09:10 server health check: OK\nNo suspicious activity found in this fictional log.",
   };
+  // Like real text files, each line (including the last) ends with a newline.
   for (const [path, content] of Object.entries(files))
-    fs[path] = { type: "file", content };
+    fs[path] = { type: "file", content: content + "\n" };
   return {
     fs,
     remoteFs: {
@@ -81,7 +82,7 @@ export function createShell(profile: UserProfile): ShellState {
       "/home/analyst/status.txt": {
         type: "file",
         content:
-          "CyberLab training server\nAll systems healthy.\nThis is a separate, simulated computer.",
+          "CyberLab training server\nAll systems healthy.\nThis is a separate, simulated computer.\n",
       },
     },
     cwd: home,

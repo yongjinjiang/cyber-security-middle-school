@@ -142,6 +142,13 @@ export function loadAcademy(profile: UserProfile): AcademyState {
     }
     if (!raw.sessions[missions[raw.activeMission].id])
       return freshState(profile);
+    // Saves from before files ended with a newline: add it, so that
+    // echo >> puts new text on its own line instead of gluing it on.
+    for (const s of Object.values(raw.sessions))
+      for (const fs of [s.shell.fs, s.shell.remoteFs])
+        for (const e of Object.values(fs))
+          if (e.type === "file" && e.content && !e.content.endsWith("\n"))
+            e.content += "\n";
     return raw;
   } catch {
     return freshState(profile);

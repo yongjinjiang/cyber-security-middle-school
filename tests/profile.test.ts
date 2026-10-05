@@ -142,3 +142,26 @@ it("preserves legacy work under its original learner, never a new student", () =
   selectLearner("Sonya");
   expect(loadAcademy(migrated).sessions.clue.step).toBe(0);
 });
+describe("saves from older versions", () => {
+  it("adds the missing final newline to files in an old save", () => {
+    const sam = selectLearner("Sam").profile;
+    const state = freshState(sam);
+    const fs = state.sessions.clue.shell.fs;
+    // Old saves stored text files without a final newline.
+    fs["/home/sam/notes/commands.txt"] = { type: "file", content: "a\nb" };
+    fs["/home/sam/empty.txt"] = { type: "file", content: "" };
+    writeDevice(
+      learnerStateKey(sam.username),
+      JSON.stringify({ profile: sam, state }),
+    );
+    const loaded = loadAcademy(sam).sessions.clue.shell.fs;
+    expect(loaded["/home/sam/notes/commands.txt"]).toEqual({
+      type: "file",
+      content: "a\nb\n",
+    });
+    expect(loaded["/home/sam/empty.txt"]).toEqual({
+      type: "file",
+      content: "",
+    });
+  });
+});
