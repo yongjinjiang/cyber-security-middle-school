@@ -77,10 +77,17 @@ test("command slides show history, a sandbox REPL, and before/after buildings", 
   await expect(page.getByText("0/8")).toBeVisible();
   await expect(page.locator(".terminal-log")).not.toContainText("ping");
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#slides/mv");
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
+  // Every slide fits narrow phones without sideways scrolling.
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const id of ["building", "paths", "mv", "echo", "ssh"]) {
+      await page.goto(`/#slides/${id}`);
+      await expect(page.locator(".slide-card h1")).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        `${id} at ${width}px`,
+      ).toBeLessThanOrEqual(width);
+    }
+  }
   expect(errors).toEqual([]);
 });

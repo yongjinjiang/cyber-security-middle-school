@@ -227,12 +227,19 @@
 .s-legend {
   list-style: none;
   padding: 0 !important;
-  grid-template-columns: max-content 1fr;
+  /* The badge column may shrink on narrow phones instead of widening the page. */
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   column-gap: 10px !important;
   row-gap: 7px !important;
 }
 .s-legend li {
   display: contents;
+}
+/* Grid items default to min-width: auto; let slide blocks shrink on phones. */
+.slide-body > *,
+.s-legend span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .s-legend b {
   font:
@@ -242,6 +249,14 @@
   padding: 3px 8px;
   text-align: center;
   overflow-wrap: anywhere;
+  /* Keep each badge its own height instead of stretching to the row. */
+  align-self: start;
+}
+@media (max-width: 400px) {
+  .s-legend b {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
 }
 .k-door {
   background: #ffe7c2;
