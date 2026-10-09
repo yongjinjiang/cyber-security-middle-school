@@ -1792,3 +1792,34 @@ dd code {
   flex-shrink: 0;
   margin-top: 2px;
 }
+
+/* Four learning destinations: let the header grow when navigation wraps. */
+.app-header {
+  height: auto;
+  min-height: 88px;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+@media (max-width: 1200px) {
+  .app-header .view-switch {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .app-header .view-switch button span {
+    display: inline;
+  }
+}
+@media (max-width: 600px) {
+  .app-header .view-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 15px;
+  }
+  .app-header .view-switch button {
+    justify-content: center;
+    padding: 9px;
+  }
+}

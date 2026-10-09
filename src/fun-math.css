@@ -1,0 +1,355 @@
+.math-page {
+  max-width: 1430px;
+  margin: auto;
+  padding: 32px 4.5% 40px;
+  color: var(--ink);
+}
+.math-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 26px;
+}
+.math-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #6543c2;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+.math-hero h1 {
+  font-size: clamp(26px, 3vw, 38px);
+  letter-spacing: -1px;
+  margin: 9px 0;
+}
+.math-hero p,
+.math-footer {
+  color: var(--muted);
+}
+.math-level {
+  flex-shrink: 0;
+  background: #e9e3fb;
+  color: #5832a7;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.math-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+  gap: 24px;
+  grid-template-areas: "challenge lab" "solution connection";
+  align-items: start;
+}
+.math-card {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 22px;
+  padding: 26px;
+  box-shadow: 0 6px 25px #3d2f7210;
+  min-width: 0;
+}
+.math-card h2 {
+  font-size: 23px;
+  line-height: 1.3;
+  margin: 10px 0 14px;
+}
+.math-card p {
+  line-height: 1.75;
+  font-size: 15px;
+  margin: 12px 0;
+}
+.math-challenge {
+  border-top: 4px solid var(--purple);
+}
+.math-challenge .math-question {
+  font-size: 19px;
+  line-height: 1.65;
+}
+.math-clues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+.math-clues > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px;
+  border-radius: 13px;
+  background: #f0ebff;
+  color: #523397;
+}
+.math-clues strong {
+  font-size: 23px;
+}
+.math-card summary {
+  cursor: pointer;
+  color: #5936ae;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.math-hint {
+  padding: 13px 16px;
+  background: #fbf6e9;
+  border-radius: 12px;
+  margin: 18px 0;
+}
+.math-hint svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.math-form label,
+.math-lab label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.math-form > div {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.math-page input {
+  border: 1px solid #a9a0bc;
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+}
+.math-form input {
+  flex: 1;
+  width: 120px;
+}
+.math-page :focus-visible {
+  outline: 3px solid #7651d8;
+  outline-offset: 4px;
+}
+.math-feedback {
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #fff6dd;
+  margin-top: 14px;
+  line-height: 1.7;
+}
+.math-feedback.is-correct {
+  background: #e8f6ee;
+  color: #216144;
+}
+.math-step {
+  border-top: 1px solid var(--border);
+  padding-top: 24px;
+  margin-top: 26px;
+  scroll-margin-top: 20px;
+}
+.math-step h3 {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 19px;
+  line-height: 1.45;
+}
+.math-step h3 > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  height: 30px;
+  background: #ede6ff;
+  color: #5832a7;
+  border-radius: 9px;
+  font-size: 15px;
+}
+.math-equation {
+  background: #f5f1ff;
+  border-radius: 13px;
+  padding: 18px;
+  color: #4d2d98;
+  font-size: clamp(16px, 2vw, 20px);
+  font-weight: 800;
+  line-height: 1.9;
+  margin: 17px 0;
+  overflow-wrap: break-word;
+}
+.math-equation small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.math-table-wrap {
+  overflow-x: auto;
+}
+.math-page table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  margin: 14px 0;
+}
+.math-page caption {
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  padding-bottom: 10px;
+}
+.math-page th,
+.math-page td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.math-page thead {
+  background: #f4f1fa;
+}
+.math-match {
+  background: #eaf6ed;
+  color: #215b39;
+  font-weight: 700;
+}
+.math-tip {
+  border-left: 3px solid #a289df;
+  padding-left: 14px;
+}
+.math-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  align-items: center;
+}
+.math-page button {
+  min-height: 42px;
+}
+.math-text-button {
+  color: #6543c2;
+  background: transparent;
+  padding: 8px;
+  text-decoration: underline;
+}
+.math-number-list {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  list-style: none;
+  gap: 8px;
+  padding: 0;
+}
+.math-number-list li {
+  padding: 10px 4px;
+  text-align: center;
+  border-radius: 8px;
+  background: #edf6ef;
+  color: #215b39;
+  font-weight: 700;
+}
+.math-jump {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px dashed #a18bcf;
+  border-radius: 14px;
+}
+.math-jump > p:first-of-type strong {
+  font-size: 26px;
+  color: #5936ae;
+}
+.math-division {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 14px;
+  padding: 14px;
+}
+.math-division > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.math-division > div:first-child span {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.math-division.is-match {
+  background: #eef8f2;
+  border-color: #7daf94;
+}
+.math-division p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+.math-counters {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-height: 12px;
+}
+.math-counters span {
+  width: 12px;
+  height: 12px;
+  background: #7651d8;
+  border-radius: 50%;
+}
+.math-lab-verdict {
+  font-weight: 700;
+}
+.math-connection {
+  background: #f5f1ff;
+}
+.math-connection a {
+  display: inline-block;
+  color: #5832a7;
+  font-size: 13px;
+  margin-top: 12px;
+  text-decoration: underline;
+}
+.math-footer {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .math-layout {
+    grid-template-columns: 1fr;
+    grid-template-areas: "challenge" "lab" "solution" "connection";
+  }
+
+  .math-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .math-page {
+    padding: 22px 16px;
+  }
+  .math-card {
+    padding: 20px;
+    border-radius: 17px;
+  }
+  .math-card h2 {
+    font-size: 21px;
+  }
+  .math-number-list {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.math-challenge {
+  grid-area: challenge;
+}
+.math-lab {
+  grid-area: lab;
+}
+.math-solution {
+  grid-area: solution;
+}
+.math-connection {
+  grid-area: connection;
+}

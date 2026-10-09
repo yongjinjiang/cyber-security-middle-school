@@ -2,7 +2,7 @@
 
 Live app: https://yongjinjiang.github.io/cyber-security-middle-school/
 
-A browser-only Linux learning game for middle-school students and teachers. Learn what commands mean, notice their effects in a live file tree, solve eight fictional CyberLab missions, flip through illustrated command slides, and practise keyboard tricks.
+A browser-only Linux learning game for middle-school students and teachers. Learn what commands mean, notice their effects in a live file tree, solve eight fictional CyberLab missions, flip through illustrated command slides, practise keyboard tricks, and explore remainder puzzles in Fun math.
 
 ## Run locally
 
@@ -126,3 +126,11 @@ Vite uses `base: './'`, so asset URLs work at a repository subpath, on a user Pa
 ## Deliberately left for version 2
 
 A fuller shell (pipes, redirection for every command, multi-file commands), file editing, advanced permission modeling, custom missions, optional sound, and cross-device progress. No real shell or unauthorized intrusion exercises are planned.
+
+## Fun math
+
+Open **Fun math** in the header, or use `#fun-math`. Puzzle 01 reproduces the supplied worksheet question: count three-digit numbers that leave remainder 7 when divided by 9 and remainder 2 when divided by 5. The five-step, grades 6–7 solution explains the first match (142), the repeating gap (45), the last match (997), and inclusive counting (20 numbers).
+
+Learners can check candidate numbers, try an answer with targeted feedback, reveal individual solution steps, and explore the +45 pattern. The activity is client-side and does not change Academy files, missions, or XP. Activity inputs and reveal state reset when leaving the tab or refreshing; existing Academy progress stays saved. The optional teacher note links the Chinese Remainder Theorem to the RSA specification without presenting this puzzle as encryption.
+
+Problem data and answer checking live in `src/data/funMath.ts`; the activity and solution are in `src/components/FunMathView.tsx`. Unit tests verify all 900 three-digit candidates, and browser tests cover interaction, deep links, saved-progress isolation and narrow-screen layout.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
+  Calculator,
   Check,
   ChevronRight,
   CircleHelp,
@@ -38,6 +39,7 @@ import { commands } from "./data/commands";
 import type { CommandResult } from "./engine/commandExecutor";
 import { Onboarding } from "./components/Onboarding";
 import { SlidesView } from "./components/SlidesView";
+import { FunMathView } from "./components/FunMathView";
 import { ShortcutsView } from "./components/ShortcutsView";
 import { Rich } from "./components/Rich";
 import { recordShortcut } from "./data/shortcuts";
@@ -86,13 +88,15 @@ function AcademyWorkspace({
   const lessons = useMemo(() => createLessons(profile), [profile]);
   const reflections = useMemo(() => createReflections(lessons), [lessons]);
   const [tab, setTab] = useState<"missions" | "learn">("missions");
-  type View = "academy" | "slides" | "shortcuts";
+  type View = "academy" | "slides" | "shortcuts" | "fun-math";
   const viewFromHash = (): View =>
     location.hash.startsWith("#slides")
       ? "slides"
       : location.hash === "#shortcuts"
         ? "shortcuts"
-        : "academy";
+        : location.hash === "#fun-math"
+          ? "fun-math"
+          : "academy";
   const [view, setView] = useState<View>(viewFromHash);
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
@@ -282,6 +286,15 @@ function AcademyWorkspace({
             <Keyboard size={16} />
             <span>Keyboard tricks</span>
           </button>
+          <button
+            aria-label="Fun math"
+            title="Fun math"
+            aria-pressed={view === "fun-math"}
+            onClick={() => showView("fun-math")}
+          >
+            <Calculator size={16} />
+            <span>Fun math</span>
+          </button>
         </nav>
         <div className="header-right">
           <span className="safe-pill">
@@ -311,6 +324,8 @@ function AcademyWorkspace({
         <SlidesView profile={profile} />
       ) : view === "shortcuts" ? (
         <ShortcutsView profile={profile} />
+      ) : view === "fun-math" ? (
+        <FunMathView />
       ) : (
         <main className="app-main">
           <section className="welcome-row">
