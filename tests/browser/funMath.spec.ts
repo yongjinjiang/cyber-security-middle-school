@@ -137,3 +137,45 @@ test("Fun math cold deep links survive onboarding and browser history", async ({
     page.getByRole("heading", { name: "The two-remainder mystery" }),
   ).toBeVisible();
 });
+
+test("all views keep account controls aligned and phone headers compact", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "First name" }).fill("Ann");
+  await page.getByRole("button", { name: "Start Learning" }).click();
+  for (const width of [320, 390, 600, 760, 1280, 1340, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const name of [
+      "Academy",
+      "Command slides",
+      "Keyboard tricks",
+      "Fun math",
+    ]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      const bounds = await page.evaluate(() => {
+        const rect = (selector: string) =>
+          document.querySelector(selector)!.getBoundingClientRect();
+        const brand = rect(".brand"),
+          controls = rect(".header-right"),
+          header = rect(".app-header"),
+          nav = rect(".view-switch");
+        return {
+          brandCenter: brand.top + brand.height / 2,
+          controlsCenter: controls.top + controls.height / 2,
+          headerHeight: header.height,
+          headerBottom: header.bottom,
+          navBottom: nav.bottom,
+          scroll: document.querySelector(".app-header")!.scrollWidth,
+        };
+      });
+      expect(
+        Math.abs(bounds.brandCenter - bounds.controlsCenter),
+      ).toBeLessThanOrEqual(1);
+      expect(bounds.navBottom).toBeLessThanOrEqual(bounds.headerBottom);
+      expect(bounds.scroll).toBeLessThanOrEqual(width);
+      if (width <= 760 || width > 1340)
+        expect(bounds.headerHeight).toBeLessThanOrEqual(88);
+    }
+  }
+});

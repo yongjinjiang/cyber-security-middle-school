@@ -1793,7 +1793,7 @@ dd code {
   margin-top: 2px;
 }
 
-/* Four learning destinations: let the header grow when navigation wraps. */
+/* Four learning destinations: keep account controls beside the brand. */
 .app-header {
   height: auto;
   min-height: 88px;
@@ -1802,7 +1802,11 @@ dd code {
   padding-top: 12px;
   padding-bottom: 12px;
 }
-@media (max-width: 1200px) {
+.app-header .brand,
+.app-header .header-right {
+  flex-shrink: 0;
+}
+@media (max-width: 1340px) {
   .app-header .view-switch {
     order: 3;
     flex-basis: 100%;
@@ -1812,14 +1816,22 @@ dd code {
     display: inline;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+  .app-header {
+    min-height: 74px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 12px;
+  }
   .app-header .view-switch {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-radius: 15px;
+    order: 0;
+    flex-basis: auto;
   }
   .app-header .view-switch button {
     justify-content: center;
-    padding: 9px;
+    padding: 7px 9px;
+  }
+  .app-header .view-switch button span {
+    display: none;
   }
 }
