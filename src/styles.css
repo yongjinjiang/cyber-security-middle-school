@@ -1793,7 +1793,7 @@ dd code {
   margin-top: 2px;
 }
 
-/* Four learning destinations: keep account controls beside the brand. */
+/* Keep learning destinations and account controls inside the header. */
 .app-header {
   height: auto;
   min-height: 88px;
@@ -1829,7 +1829,7 @@ dd code {
   }
   .app-header .view-switch button {
     justify-content: center;
-    padding: 7px 9px;
+    padding: 7px 5px;
   }
   .app-header .view-switch button span {
     display: none;

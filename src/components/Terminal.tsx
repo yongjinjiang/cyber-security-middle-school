@@ -1,6 +1,7 @@
 import type { UserProfile } from "../profile/profile";
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type FormEvent,
@@ -54,6 +55,7 @@ export function Terminal({
   onClear?: () => void;
   onShortcut?: (shortcut: Shortcut) => void;
 }) {
+  const inputId = useId();
   const [input, setInput] = useState("");
   const [cursor, setCursor] = useState(-1);
   const [draft, setDraft] = useState("");
@@ -220,13 +222,13 @@ export function Terminal({
           ))}
         </div>
         <form onSubmit={submit} className="command-form">
-          <label htmlFor="command-input" className="prompt">
+          <label htmlFor={inputId} className="prompt">
             {promptFor(session.shell, profile)}
           </label>
           <div className="input-wrap">
             <input
               ref={field}
-              id="command-input"
+              id={inputId}
               aria-label="Terminal command"
               value={input}
               onChange={(e) => {

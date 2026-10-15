@@ -34,8 +34,23 @@ Storage is entirely device-local:
 - `cyberlab.profiles`: local learner directory.
 - `cyberlab.student.<username>.state`: one atomic save containing that learner’s progress, files, history, and profile metadata.
 - `cyberlab.student.<username>.shortcuts`: which keyboard tricks that learner has discovered.
+- `cyberlab.student.<username>.final-test`: that learner's timed test, selected answers, current question, review location, and final score/time snapshot.
 
 Reset progress affects only the active learner and keeps their name. Switching clears temporary terminal input and quiz feedback before restoring the selected learner’s save. If localStorage is blocked/full, separate workspaces remain usable in the current tab, with a saving-unavailable notice; they will not survive closing/reloading the tab.
+
+## Final test
+
+Open **Final test** in the header (or `#final-test`), or use the card on the Academy home page. Each learner chooses when to begin a 20-question, four-choice test covering all 16 supported commands, paths, listing options, and echo redirection. One answer is correct per question. Each correct answer earns one point; incorrect and unanswered questions earn zero. Test scores are separate from XP and lesson mastery.
+
+The test lasts **30 minutes from Begin**, including time spent visiting other learning tabs, the Field guide, the helper REPL, another learner, or outside the app. A countdown stays visible throughout the workspace. Answers are saved as they are selected. The original deadline, current question, and answers survive refresh and learner switching. On expiry the app automatically locks and grades the saved answers; if the page was closed or suspended, it applies that deadline when reopened, with time spent capped at exactly 30:00. Like all browser-only saves, the timer uses the device clock and is not an invigilated assessment.
+
+Questions appear one at a time. Previous/Next and numbered question buttons work during the test and during review. Learners can change answers before submission, with no correctness feedback until they finish. Manual submission confirms the unanswered count. Afterwards, the Academy home page and test summary show the final score, percentage, and time spent. Review shows the learner's answer, the correct answer, and an explanation for every question. Visiting resources preserves the current test/review screen and question.
+
+**Open practice REPL** under any question opens an independent simulated terminal. Its files, command history, unfinished input, and open state stay in place while navigating learning tabs or questions. **Reset helper** restores only that sandbox. Reloading, switching learners, or resetting progress clears the helper; saved test answers and results remain unless progress is explicitly reset. Helper commands never change mission files, XP, lesson mastery, or keyboard-trick discovery.
+
+One final attempt is retained per learner, with no separate retake button. The confirmed **Reset progress** action explicitly clears that learner's test along with their Academy progress, so a new test can begin. Other learners' tests stay intact. Browser windows on the same origin listen for test-save changes and read the latest save before writing, preserving a submitted result against stale answers. This is device-local storage, with no accounts or cross-device synchronization. If storage is blocked, the current tab keeps separate learner attempts in memory and displays a warning.
+
+The paper has a stable bank version and question IDs. Incompatible unfinished papers are cleared with a notice; submitted score/time snapshots from older banks are preserved, with review disabled when the original question bank is unavailable. Question data and state transitions live in `src/data/finalTest.ts` and `src/data/finalTestState.ts`; `useFinalTest` owns persistence and the deadline outside the routed view. Only the small countdown display updates each second.
 
 **V1 migration:** The old `cyber-academy-v1` save is retained as a backup and copied only into its original Sonya profile. It is never assigned to a new student. Entering that original first name restores its work; onboarding does not automatically select it. Hardcoded original-name references exist only in this compatibility migration and its tests.
 

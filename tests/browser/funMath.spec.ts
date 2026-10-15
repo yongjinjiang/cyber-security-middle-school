@@ -91,6 +91,9 @@ test("Fun math supports discovery, complete solution, navigation and isolated pr
   for (const width of [320, 390, 700, 768, 1024, 1200, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.getByRole("button", { name: "Show all steps" }).click();
+    // The reveal scrolls/focuses on the next animation frame. Let that finish
+    // before testing whether focusing the header scrolls it into view.
+    await expect(page.locator(".math-step").first()).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);

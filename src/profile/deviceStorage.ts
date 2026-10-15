@@ -32,3 +32,5 @@ export const learnerStateKey = (username: string): string =>
   `cyberlab.student.${username}.state`;
 export const learnerShortcutsKey = (username: string): string =>
   `cyberlab.student.${username}.shortcuts`;
+export const learnerFinalTestKey = (username: string): string =>
+  `cyberlab.student.${username}.final-test`;

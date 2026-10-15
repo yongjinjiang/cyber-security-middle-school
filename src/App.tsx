@@ -3,6 +3,7 @@ import {
   BookOpen,
   Calculator,
   Check,
+  ClipboardCheck,
   ChevronRight,
   CircleHelp,
   Compass,
@@ -45,6 +46,9 @@ import { Rich } from "./components/Rich";
 import { recordShortcut } from "./data/shortcuts";
 import { currentLearner, selectLearner } from "./profile/learnerStore";
 import type { UserProfile } from "./profile/profile";
+import { useFinalTest } from "./hooks/useFinalTest";
+import { FinalTestHomeCard, FinalTestView } from "./components/FinalTestView";
+import { TestCountdown } from "./components/TestCountdown";
 
 export default function App() {
   const [profile, setProfile] = useState(currentLearner);
@@ -84,11 +88,12 @@ function AcademyWorkspace({
   onSwitch: () => void;
 }) {
   const { state, setState, storageError } = useAcademy(profile);
+  const finalTest = useFinalTest(profile);
   const missions = useMemo(() => createMissions(profile), [profile]);
   const lessons = useMemo(() => createLessons(profile), [profile]);
   const reflections = useMemo(() => createReflections(lessons), [lessons]);
   const [tab, setTab] = useState<"missions" | "learn">("missions");
-  type View = "academy" | "slides" | "shortcuts" | "fun-math";
+  type View = "academy" | "slides" | "shortcuts" | "fun-math" | "final-test";
   const viewFromHash = (): View =>
     location.hash.startsWith("#slides")
       ? "slides"
@@ -96,7 +101,9 @@ function AcademyWorkspace({
         ? "shortcuts"
         : location.hash === "#fun-math"
           ? "fun-math"
-          : "academy";
+          : location.hash === "#final-test"
+            ? "final-test"
+            : "academy";
   const [view, setView] = useState<View>(viewFromHash);
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
@@ -104,6 +111,7 @@ function AcademyWorkspace({
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const showView = (next: View) => {
+    if (next === "final-test" || (view === "final-test" && finalTest.attempt.status === "submitted")) finalTest.dismissTimeout();
     if (next === view) return;
     history.pushState(
       null,
@@ -287,6 +295,15 @@ function AcademyWorkspace({
             <span>Keyboard tricks</span>
           </button>
           <button
+            aria-label="Final test"
+            title="Final test"
+            aria-pressed={view === "final-test"}
+            onClick={() => showView("final-test")}
+          >
+            <ClipboardCheck size={16} />
+            <span>Final test</span>
+          </button>
+          <button
             aria-label="Fun math"
             title="Fun math"
             aria-pressed={view === "fun-math"}
@@ -320,7 +337,19 @@ function AcademyWorkspace({
           </button>
         </div>
       </header>
-      {view === "slides" ? (
+      {finalTest.attempt.status === "running" && <div className="test-running-banner">
+        <strong>Final test in progress</strong>
+        <span><TestCountdown attempt={finalTest.attempt} announce /> left · The clock keeps running on every tab</span>
+        {view !== "final-test" && <button onClick={() => showView("final-test")}>Return to test</button>}
+      </div>}
+      {finalTest.timeoutNotice && <div role="status">
+        {view !== "final-test" ? <div className="test-finished-banner">
+          <span>Time is up. Your final test was submitted automatically.</span>
+          <button onClick={() => showView("final-test")}>View test result</button>
+          <button aria-label="Dismiss test notification" onClick={finalTest.dismissTimeout}><X size={14} /></button>
+        </div> : <span className="test-sr-only">Time is up. Your final test was submitted automatically.</span>}
+      </div>}
+      {view === "final-test" ? null : view === "slides" ? (
         <SlidesView profile={profile} />
       ) : view === "shortcuts" ? (
         <ShortcutsView profile={profile} />
@@ -376,11 +405,12 @@ function AcademyWorkspace({
             </span>
             <span className="save-status">
               <ShieldCheck size={15} />
-              {storageError || !profileSaved
+              {storageError || finalTest.storageError || !profileSaved
                 ? "Saving unavailable — keep this tab open"
                 : "Progress saved on this device"}
             </span>
           </div>
+          <FinalTestHomeCard test={finalTest} onOpen={() => showView("final-test")} />
           <div className="workspace">
             <section className="learning-panel">
               <div
@@ -548,6 +578,7 @@ function AcademyWorkspace({
           </footer>
         </main>
       )}
+      <FinalTestView key={finalTest.attempt.attemptId} test={finalTest} profile={profile} visible={view === "final-test"} />
       {modal && (
         <dialog
           className={`modal ${modal === "guide" ? "guide-modal" : ""}`}
@@ -614,7 +645,7 @@ function AcademyWorkspace({
             <>
               <p>
                 {modal === "reset"
-                  ? "This clears only your saved missions, lesson answers, XP, and virtual files. Other learners keep their progress. Your name and the keyboard tricks you discovered stay, and you begin again with the original CyberLab."
+                  ? "This clears your saved missions, lesson answers, XP, virtual files, and final test answers and result. An in-progress test will end, and you can begin a new test. Other learners keep their progress. Your name and the keyboard tricks you discovered stay."
                   : "This restores this mission’s original files and resets its checklist. Your earned XP and learned commands stay. Repeating a step does not earn duplicate XP."}
               </p>
               <div className="modal-actions">
@@ -627,7 +658,10 @@ function AcademyWorkspace({
                 <button
                   className="primary-button"
                   onClick={() => {
-                    if (modal === "reset") setState(freshState(profile));
+                    if (modal === "reset") {
+                      setState(freshState(profile));
+                      finalTest.reset();
+                    }
                     else
                       setState((s) => ({
                         ...s,
