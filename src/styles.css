@@ -1835,3 +1835,30 @@ dd code {
     display: none;
   }
 }
+/* Six destinations: on the smallest phones, tighten the icon-only buttons. */
+@media (max-width: 400px) {
+  .app-header .view-switch {
+    gap: 2px;
+    padding: 3px;
+  }
+  .app-header .view-switch button {
+    padding: 7px 4px;
+  }
+}
+/* Keep six labelled destinations on one line beside the brand on laptops,
+   and on their own row on small tablets. */
+@media (min-width: 761px) and (max-width: 1500px) {
+  .app-header .view-switch button {
+    padding: 7px 9px;
+    gap: 5px;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .app-header .view-switch {
+    gap: 2px;
+  }
+  .app-header .view-switch button {
+    padding: 7px 7px;
+    font-size: 12px;
+  }
+}

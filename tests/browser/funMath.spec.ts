@@ -153,6 +153,7 @@ test("all views keep account controls aligned and phone headers compact", async 
       "Academy",
       "Command slides",
       "Keyboard tricks",
+      "Hardening lab",
       "Fun math",
     ]) {
       await page.getByRole("button", { name, exact: true }).click();

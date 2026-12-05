@@ -2,7 +2,7 @@
 
 Live app: https://yongjinjiang.github.io/cyber-security-middle-school/
 
-A browser-only Linux learning game for middle-school students and teachers. Learn what commands mean, notice their effects in a live file tree, solve eight fictional CyberLab missions, flip through illustrated command slides, practise keyboard tricks, and explore remainder puzzles in Fun math.
+A browser-only Linux learning game for middle-school students and teachers. Learn what commands mean, notice their effects in a live file tree, solve eight fictional CyberLab missions, flip through illustrated command slides, practise keyboard tricks, secure pretend computers in a CyberPatriot-style Hardening lab, and explore remainder puzzles in Fun math.
 
 ## Run locally
 
@@ -35,6 +35,7 @@ Storage is entirely device-local:
 - `cyberlab.student.<username>.state`: one atomic save containing that learner’s progress, files, history, and profile metadata.
 - `cyberlab.student.<username>.shortcuts`: which keyboard tricks that learner has discovered.
 - `cyberlab.student.<username>.final-test`: that learner's timed test, selected answers, current question, review location, and final score/time snapshot.
+- `cyberlab.student.<username>.hardening`: that learner's Hardening lab images (settings changed, forensics solved, answer key open).
 
 Reset progress affects only the active learner and keeps their name. Switching clears temporary terminal input and quiz feedback before restoring the selected learner’s save. If localStorage is blocked/full, separate workspaces remain usable in the current tab, with a saving-unavailable notice; they will not survive closing/reloading the tab.
 
@@ -110,7 +111,7 @@ src/
   hooks/useAcademy.ts   # Validated per-learner state, awards, mission transitions
   components/           # Terminal, FileTree, Quiz, LessonPanel, MissionPanel,
                         # SlidesView, BuildingView (before/after building diagram),
-                        # ShortcutsView (keyboard tricks)
+                        # ShortcutsView (keyboard tricks), HardeningView
   slides/               # One HTML file per command slide + loader
   App.tsx               # Workspace, navigation, dialogs, feedback
   styles.css            # Responsive design and reduced-motion support
@@ -141,6 +142,23 @@ Vite uses `base: './'`, so asset URLs work at a repository subpath, on a user Pa
 ## Deliberately left for version 2
 
 A fuller shell (pipes, redirection for every command, multi-file commands), file editing, advanced permission modeling, custom missions, optional sound, and cross-device progress. No real shell or unauthorized intrusion exercises are planned.
+
+## Hardening lab
+
+Open **Hardening lab** in the header, or use `#hardening`. It practises the defensive half of the CyberPatriot Middle School Division: securing a deliberately insecure computer without breaking what its owners need. There are two fictional images:
+
+- **Windows 11 · Riverbend Library front-desk PC**
+- **Linux Mint 21 · Robotics club laptop**
+
+Each image has a README (authorized admins and users, tasks, what must keep working, what is banned), two forensics questions worth 10 points each, and 16 scored items worth 5 points each, for 100 points. The scored items cover account management, password and lockout policy, security settings, insecure services, prohibited software and files, and a hidden backdoor. The settings panels name where each setting lives on a real computer (for example `secpol.msc` or `/etc/security/pwquality.conf`).
+
+- **Scoring report:** updates live. Like the real report, it lists only what has been fixed, never what is left.
+- **Penalties:** −5 each for deleting, disabling or demoting an authorized person; stopping a required service; removing a required program; deleting a work file; or setting a lockout threshold under 5.
+- **Forensics first:** deleting a question's evidence file before answering it loses that question. Wrong answers cost nothing.
+- **Show answer key:** lists every scored item with why it was unsafe.
+- **Reset image:** restores that image after a confirmation.
+
+Each learner's progress on each image is saved on this device. It is independent of Academy XP, and **Reset progress** does not clear it; use **Reset image**. Nothing on the learner's real computer changes. Image data, actions, scoring and save validation live in `src/data/hardening.ts`; the page is `src/components/HardeningView.tsx`. Unit tests check that the intended solution scores exactly 100, penalties, lost evidence, and corrupt-save recovery. Browser tests play through an image, reload, switch images and learners, and check narrow screens.
 
 ## Fun math
 

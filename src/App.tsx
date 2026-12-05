@@ -12,6 +12,7 @@ import {
   Lightbulb,
   Keyboard,
   Presentation,
+  ShieldHalf,
   RotateCcw,
   ShieldCheck,
   Sparkles,
@@ -41,6 +42,7 @@ import type { CommandResult } from "./engine/commandExecutor";
 import { Onboarding } from "./components/Onboarding";
 import { SlidesView } from "./components/SlidesView";
 import { FunMathView } from "./components/FunMathView";
+import { HardeningView } from "./components/HardeningView";
 import { ShortcutsView } from "./components/ShortcutsView";
 import { Rich } from "./components/Rich";
 import { recordShortcut } from "./data/shortcuts";
@@ -93,17 +95,25 @@ function AcademyWorkspace({
   const lessons = useMemo(() => createLessons(profile), [profile]);
   const reflections = useMemo(() => createReflections(lessons), [lessons]);
   const [tab, setTab] = useState<"missions" | "learn">("missions");
-  type View = "academy" | "slides" | "shortcuts" | "fun-math" | "final-test";
+  type View =
+    | "academy"
+    | "slides"
+    | "shortcuts"
+    | "hardening"
+    | "fun-math"
+    | "final-test";
   const viewFromHash = (): View =>
     location.hash.startsWith("#slides")
       ? "slides"
       : location.hash === "#shortcuts"
         ? "shortcuts"
-        : location.hash === "#fun-math"
-          ? "fun-math"
-          : location.hash === "#final-test"
-            ? "final-test"
-            : "academy";
+        : location.hash === "#hardening"
+          ? "hardening"
+          : location.hash === "#fun-math"
+            ? "fun-math"
+            : location.hash === "#final-test"
+              ? "final-test"
+              : "academy";
   const [view, setView] = useState<View>(viewFromHash);
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
@@ -111,7 +121,11 @@ function AcademyWorkspace({
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const showView = (next: View) => {
-    if (next === "final-test" || (view === "final-test" && finalTest.attempt.status === "submitted")) finalTest.dismissTimeout();
+    if (
+      next === "final-test" ||
+      (view === "final-test" && finalTest.attempt.status === "submitted")
+    )
+      finalTest.dismissTimeout();
     if (next === view) return;
     history.pushState(
       null,
@@ -295,6 +309,15 @@ function AcademyWorkspace({
             <span>Keyboard tricks</span>
           </button>
           <button
+            aria-label="Hardening lab"
+            title="Hardening lab"
+            aria-pressed={view === "hardening"}
+            onClick={() => showView("hardening")}
+          >
+            <ShieldHalf size={16} />
+            <span>Hardening lab</span>
+          </button>
+          <button
             aria-label="Final test"
             title="Final test"
             aria-pressed={view === "final-test"}
@@ -337,22 +360,50 @@ function AcademyWorkspace({
           </button>
         </div>
       </header>
-      {finalTest.attempt.status === "running" && <div className="test-running-banner">
-        <strong>Final test in progress</strong>
-        <span><TestCountdown attempt={finalTest.attempt} announce /> left · The clock keeps running on every tab</span>
-        {view !== "final-test" && <button onClick={() => showView("final-test")}>Return to test</button>}
-      </div>}
-      {finalTest.timeoutNotice && <div role="status">
-        {view !== "final-test" ? <div className="test-finished-banner">
-          <span>Time is up. Your final test was submitted automatically.</span>
-          <button onClick={() => showView("final-test")}>View test result</button>
-          <button aria-label="Dismiss test notification" onClick={finalTest.dismissTimeout}><X size={14} /></button>
-        </div> : <span className="test-sr-only">Time is up. Your final test was submitted automatically.</span>}
-      </div>}
+      {finalTest.attempt.status === "running" && (
+        <div className="test-running-banner">
+          <strong>Final test in progress</strong>
+          <span>
+            <TestCountdown attempt={finalTest.attempt} announce /> left · The
+            clock keeps running on every tab
+          </span>
+          {view !== "final-test" && (
+            <button onClick={() => showView("final-test")}>
+              Return to test
+            </button>
+          )}
+        </div>
+      )}
+      {finalTest.timeoutNotice && (
+        <div role="status">
+          {view !== "final-test" ? (
+            <div className="test-finished-banner">
+              <span>
+                Time is up. Your final test was submitted automatically.
+              </span>
+              <button onClick={() => showView("final-test")}>
+                View test result
+              </button>
+              <button
+                aria-label="Dismiss test notification"
+                onClick={finalTest.dismissTimeout}
+              >
+                <X size={14} />
+              </button>
+            </div>
+          ) : (
+            <span className="test-sr-only">
+              Time is up. Your final test was submitted automatically.
+            </span>
+          )}
+        </div>
+      )}
       {view === "final-test" ? null : view === "slides" ? (
         <SlidesView profile={profile} />
       ) : view === "shortcuts" ? (
         <ShortcutsView profile={profile} />
+      ) : view === "hardening" ? (
+        <HardeningView profile={profile} />
       ) : view === "fun-math" ? (
         <FunMathView />
       ) : (
@@ -410,7 +461,10 @@ function AcademyWorkspace({
                 : "Progress saved on this device"}
             </span>
           </div>
-          <FinalTestHomeCard test={finalTest} onOpen={() => showView("final-test")} />
+          <FinalTestHomeCard
+            test={finalTest}
+            onOpen={() => showView("final-test")}
+          />
           <div className="workspace">
             <section className="learning-panel">
               <div
@@ -578,7 +632,12 @@ function AcademyWorkspace({
           </footer>
         </main>
       )}
-      <FinalTestView key={finalTest.attempt.attemptId} test={finalTest} profile={profile} visible={view === "final-test"} />
+      <FinalTestView
+        key={finalTest.attempt.attemptId}
+        test={finalTest}
+        profile={profile}
+        visible={view === "final-test"}
+      />
       {modal && (
         <dialog
           className={`modal ${modal === "guide" ? "guide-modal" : ""}`}
@@ -661,8 +720,7 @@ function AcademyWorkspace({
                     if (modal === "reset") {
                       setState(freshState(profile));
                       finalTest.reset();
-                    }
-                    else
+                    } else
                       setState((s) => ({
                         ...s,
                         sessions: {
